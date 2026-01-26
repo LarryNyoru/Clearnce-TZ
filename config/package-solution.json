@@ -1,0 +1,40 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/package-solution.schema.json",
+  "solution": {
+    "name": "clearance-exit-tz-client-side-solution",
+    "id": "cb1a2ec8-7958-4c57-8287-622a2e35963f",
+    "version": "1.0.0.0",
+    "includeClientSideAssets": true,
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "developer": {
+      "name": "",
+      "websiteUrl": "",
+      "privacyUrl": "",
+      "termsOfUseUrl": "",
+      "mpnId": "Undefined-1.22.1"
+    },
+    "metadata": {
+      "shortDescription": {
+        "default": "clearance-exit-tz description"
+      },
+      "longDescription": {
+        "default": "clearance-exit-tz description"
+      },
+      "screenshotPaths": [],
+      "videoUrl": "",
+      "categories": []
+    },
+    "features": [
+      {
+        "title": "clearance-exit-tz Feature",
+        "description": "The feature that activates elements of the clearance-exit-tz solution.",
+        "id": "ecdb660c-beba-494d-ab8e-b9bbf37a2069",
+        "version": "1.0.0.0"
+      }
+    ]
+  },
+  "paths": {
+    "zippedPackage": "solution/clearance-exit-tz.sppkg"
+  }
+}

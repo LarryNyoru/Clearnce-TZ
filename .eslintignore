@@ -1,0 +1,27 @@
+# Build outputs
+dist/
+lib/
+lib-amd/
+lib-commonjs/
+lib-esm/
+lib-dts/
+temp/
+.heft/
+release/
+coverage/
+jest-output/
+
+# Auto-generated files
+*.resx.ts
+*.scss.ts
+
+# Package files
+node_modules/
+
+# SPFx specific
+*.sppkg
+solution/
+sharepoint/assets/
+
+# Config
+config/

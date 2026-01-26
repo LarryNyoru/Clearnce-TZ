@@ -1,0 +1,18 @@
+{
+  "$schema": "https://developer.microsoft.com/json-schemas/spfx-build/config.2.0.schema.json",
+  "version": "2.0",
+  "bundles": {
+    "clearance-exit-tz-web-part": {
+      "components": [
+        {
+          "entrypoint": "./lib/webparts/clearanceExitTz/ClearanceExitTzWebPart.js",
+          "manifest": "./src/webparts/clearanceExitTz/ClearanceExitTzWebPart.manifest.json"
+        }
+      ]
+    }
+  },
+  "externals": {},
+  "localizedResources": {
+    "ClearanceExitTzWebPartStrings": "lib/webparts/clearanceExitTz/loc/{locale}.js"
+  }
+}

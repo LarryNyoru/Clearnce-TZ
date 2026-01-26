@@ -1,0 +1,19 @@
+{
+  "@microsoft/generator-sharepoint": {
+    "useGulp": false,
+    "plusBeta": false,
+    "isCreatingSolution": true,
+    "nodeVersion": "22.22.0",
+    "sdksVersions": {},
+    "version": "1.22.1",
+    "libraryName": "clearance-exit-tz",
+    "libraryId": "cb1a2ec8-7958-4c57-8287-622a2e35963f",
+    "environment": "spo",
+    "packageManager": "npm",
+    "solutionName": "clearance-exit-tz",
+    "solutionShortDescription": "clearance-exit-tz description",
+    "skipFeatureDeployment": true,
+    "isDomainIsolated": false,
+    "componentType": "webpart"
+  }
+}
