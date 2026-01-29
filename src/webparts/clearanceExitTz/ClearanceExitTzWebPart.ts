@@ -30,6 +30,7 @@ export default class ClearanceExitTzWebPart extends BaseClientSideWebPart<IClear
         environmentMessage: this._environmentMessage,
         hasTeamsContext: !!this.context.sdks.microsoftTeams,
         userDisplayName: this.context.pageContext.user.displayName,
+        context: this.context,
       }
     );
 
