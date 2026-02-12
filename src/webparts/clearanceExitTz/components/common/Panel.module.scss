@@ -1,0 +1,50 @@
+/* Override react-modern-drawer styles */
+:global {
+  .EZDrawer {
+    z-index: 10000 !important;
+  }
+
+  .EZDrawer__container {
+    background-color: #ffffff !important;
+  }
+
+  .EZDrawer__overlay {
+    z-index: 9999 !important;
+    background-color: rgba(0, 0, 0, 0.4) !important;
+  }
+}
+
+.drawerContent {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background-color: #ffffff;
+}
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid #e0e0e0;
+  background-color: #ffffff;
+  min-height: 60px;
+}
+
+.headerTitle {
+  font-size: 20px;
+  font-weight: 600;
+  color: #323130;
+  margin: 0;
+}
+
+.body {
+  flex: 1;
+  overflow: auto;
+  padding: 24px;
+  background-color: #ffffff;
+}
+
+.closeButton {
+  min-width: auto;
+}

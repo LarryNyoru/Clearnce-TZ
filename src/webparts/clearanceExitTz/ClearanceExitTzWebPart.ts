@@ -12,6 +12,7 @@ import * as ReactDom from 'react-dom';
 
 import ClearanceExitTz from './components/ClearanceExitTz';
 import { IClearanceExitTzProps } from './components/IClearanceExitTzProps';
+import { initializeSP } from './services';
 
 export interface IClearanceExitTzWebPartProps {
   description: string;
@@ -30,6 +31,7 @@ export default class ClearanceExitTzWebPart extends BaseClientSideWebPart<IClear
         environmentMessage: this._environmentMessage,
         hasTeamsContext: !!this.context.sdks.microsoftTeams,
         userDisplayName: this.context.pageContext.user.displayName,
+        userEmail: this.context.pageContext.user.email,
         context: this.context,
       }
     );
@@ -37,10 +39,12 @@ export default class ClearanceExitTzWebPart extends BaseClientSideWebPart<IClear
     ReactDom.render(element, this.domElement);
   }
 
-  protected onInit(): Promise<void> {
-    return this._getEnvironmentMessage().then(message => {
-      this._environmentMessage = message;
-    });
+  protected async onInit(): Promise<void> {
+    // Initialize PnPjs with the WebPart context
+    initializeSP(this.context);
+
+    // Get environment message
+    this._environmentMessage = await this._getEnvironmentMessage();
   }
 
   private _getEnvironmentMessage(): Promise<string> {

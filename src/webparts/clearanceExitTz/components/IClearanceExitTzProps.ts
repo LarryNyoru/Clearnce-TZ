@@ -6,5 +6,6 @@ export interface IClearanceExitTzProps {
   environmentMessage: string;
   hasTeamsContext: boolean;
   userDisplayName: string;
+  userEmail: string;
   context: WebPartContext;
 }

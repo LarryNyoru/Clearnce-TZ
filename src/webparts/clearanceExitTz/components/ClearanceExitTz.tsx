@@ -1,80 +1,86 @@
-import { escape } from '@microsoft/sp-lodash-subset';
+import { FluentProvider, webLightTheme, makeStyles, tokens } from '@fluentui/react-components';
 
 import * as React from 'react';
 
-import styles from './ClearanceExitTz.module.scss';
+import { ApprovalsPage } from './Approvals';
+import { HRAdvisorsPage } from './HRAdvisors';
 import type { IClearanceExitTzProps } from './IClearanceExitTzProps';
+import { MyRequestsPage } from './MyRequests';
+import { Navigation, NavItem } from './Navigation';
+import { SettingsPage } from './Settings';
+
+const useStyles = makeStyles({
+  root: {
+    display: 'flex',
+    height: '100vh',
+    width: '100%',
+    backgroundColor: tokens.colorNeutralBackground2,
+  },
+  mainContent: {
+    flex: 1,
+    display: 'flex',
+    flexDirection: 'column',
+    overflow: 'hidden',
+    backgroundColor: tokens.colorNeutralBackground1,
+  },
+  contentArea: {
+    flex: 1,
+    overflow: 'auto',
+  },
+});
+
+const ClearanceExitTzContent: React.FC<IClearanceExitTzProps> = props => {
+  const styles = useStyles();
+  const [selectedNav, setSelectedNav] = React.useState<NavItem>('myRequests');
+
+  // Get approval count - in real app this would come from SharePoint
+  const approvalCount = 1;
+
+  const handleNavChange = (nav: NavItem): void => {
+    setSelectedNav(nav);
+  };
+
+  const renderContent = (): React.ReactNode => {
+    switch (selectedNav) {
+      case 'myRequests':
+        return (
+          <MyRequestsPage
+            userName={props.userDisplayName}
+            userEmail={props.userEmail}
+            userCountry="KENYA"
+          />
+        );
+      case 'approvals':
+        return <ApprovalsPage />;
+      case 'hrAdvisors':
+        return <HRAdvisorsPage />;
+      case 'settings':
+        return <SettingsPage />;
+      default:
+        return <MyRequestsPage userEmail={props.userEmail} />;
+    }
+  };
+
+  return (
+    <div className={styles.root}>
+      <Navigation
+        selectedNav={selectedNav}
+        onNavChange={handleNavChange}
+        approvalCount={approvalCount}
+      />
+      <main className={styles.mainContent}>
+        <div className={styles.contentArea}>{renderContent()}</div>
+      </main>
+    </div>
+  );
+};
 
 export default class ClearanceExitTz extends React.Component<IClearanceExitTzProps> {
   public render(): React.ReactElement<IClearanceExitTzProps> {
-    const { description, isDarkTheme, environmentMessage, hasTeamsContext, userDisplayName } =
-      this.props;
-
     return (
-      <section className={`${styles.clearanceExitTz} ${hasTeamsContext ? styles.teams : ''}`}>
-        <div className={styles.welcome}>
-          <img
-            alt=""
-            src={
-              isDarkTheme
-                ? require('../assets/welcome-dark.png')
-                : require('../assets/welcome-light.png')
-            }
-            className={styles.welcomeImage}
-          />
-          <h2>Well done, {escape(userDisplayName)}!</h2>
-          <div>{environmentMessage}</div>
-          <div>
-            Web part property value: <strong>{escape(description)}</strong>
-          </div>
-        </div>
-        <div>
-          <h3>Welcome to SharePoint Framework!</h3>
-          <p>
-            The SharePoint Framework (SPFx) is a extensibility model for Microsoft Viva, Microsoft
-            Teams and SharePoint. It&#39;s the easiest way to extend Microsoft 365 with automatic
-            Single Sign On, automatic hosting and industry standard tooling.
-          </p>
-          <h4>Learn more about SPFx development:</h4>
-          <ul className={styles.links}>
-            <li>
-              <a href="https://aka.ms/spfx" target="_blank" rel="noreferrer">
-                SharePoint Framework Overview
-              </a>
-            </li>
-            <li>
-              <a href="https://aka.ms/spfx-yeoman-graph" target="_blank" rel="noreferrer">
-                Use Microsoft Graph in your solution
-              </a>
-            </li>
-            <li>
-              <a href="https://aka.ms/spfx-yeoman-teams" target="_blank" rel="noreferrer">
-                Build for Microsoft Teams using SharePoint Framework
-              </a>
-            </li>
-            <li>
-              <a href="https://aka.ms/spfx-yeoman-viva" target="_blank" rel="noreferrer">
-                Build for Microsoft Viva Connections using SharePoint Framework
-              </a>
-            </li>
-            <li>
-              <a href="https://aka.ms/spfx-yeoman-store" target="_blank" rel="noreferrer">
-                Publish SharePoint Framework applications to the marketplace
-              </a>
-            </li>
-            <li>
-              <a href="https://aka.ms/spfx-yeoman-api" target="_blank" rel="noreferrer">
-                SharePoint Framework API reference
-              </a>
-            </li>
-            <li>
-              <a href="https://aka.ms/m365pnp" target="_blank" rel="noreferrer">
-                Microsoft 365 Developer Community
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
+      <FluentProvider theme={webLightTheme}>
+        <ClearanceExitTzContent {...this.props} />
+      </FluentProvider>
     );
   }
 }
