@@ -34,7 +34,6 @@ const ClearanceExitTzContent: React.FC<IClearanceExitTzProps> = props => {
   const [selectedNav, setSelectedNav] = React.useState<NavItem>('myRequests');
 
   // Get approval count - in real app this would come from SharePoint
-  const approvalCount = 1;
 
   const handleNavChange = (nav: NavItem): void => {
     setSelectedNav(nav);
@@ -66,7 +65,7 @@ const ClearanceExitTzContent: React.FC<IClearanceExitTzProps> = props => {
       <Navigation
         selectedNav={selectedNav}
         onNavChange={handleNavChange}
-        approvalCount={approvalCount}
+        approvalCount={0} // TODO: Get approval count from SharePoint
       />
       <main className={styles.mainContent}>
         <div className={styles.contentArea}>{renderContent()}</div>

@@ -2,10 +2,15 @@ import { Button, Text } from '@fluentui/react-components';
 import { DismissRegular } from '@fluentui/react-icons';
 
 import * as React from 'react';
-import Drawer from 'react-modern-drawer';
 
 import 'react-modern-drawer/dist/index.css';
 import styles from './Panel.module.scss';
+
+// Use require to avoid import-x parser issues with package modern entrypoint.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const Drawer = require('react-modern-drawer').default as React.ComponentType<
+  Record<string, unknown>
+>;
 
 export interface IPanelProps {
   isOpen: boolean;

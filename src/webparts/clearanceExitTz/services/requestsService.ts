@@ -43,6 +43,53 @@ export interface IRequest {
   Security_x0020_Approver: string;
   HR_x0020_Business_x0020_Partner_: string;
   DBS_x0020_Approver: string;
+  // Line Manager extra fields
+  JML_x0020_Date: string;
+  Files_x0020_Manuals: string;
+  Tools_x0020_Keys: string;
+  Company_x0020_Assets: string;
+  // Other approver extra fields
+  Sales_x0020_Deductions: string;
+  Loan_x0020_Cleared: string;
+  Employee_x0020_Housed: string;
+  Car_x0020_Keys: string;
+  Fuel_x0020_Card: string;
+  Medical_x0020_Loan: string;
+  Medical_x0020_Card: string;
+  Credit_x0020_Card: string;
+  Cash_x0020_Advances: string;
+  Deleted_x0020_Concur: string;
+  Card_x0020_Deactivated: string;
+  Exit_x0020_Interview_x0020_Signe: string;
+  Save_x0020_Option: string;
+  Exit_x0020_Interview: string;
+  JML_x0020_Reference_x0020_No: string;
+  Sap_x0020_Reference_x0020_No: string;
+  Deactivated_x0020_Voice_x0020_Da: string;
+  Software_x0020_Cleared: string;
+  Hardware_x0020_Cleared: string;
+  Laptop_x0020_Returned: string;
+  // Approval Comments & Status per approver
+  Line_x0020_Manager_x0020_Comment: string;
+  Line_x0020_Manager_x0020_Status: string;
+  Staff_x0020_Comments: string;
+  Staff_x0020_Status: string;
+  Sacco_x0020_Comments: string;
+  Sacco_x0020_Status: string;
+  Facilities_x0020_Comments: string;
+  Facilities_x0020_Status: string;
+  Clinic_x0020_Comments: string;
+  Clinic_x0020_Status: string;
+  T_x0026_E_x0020_Comments: string;
+  T_x0026_E_x0020_Status: string;
+  Finance_x0020_Comments: string;
+  Finance_x0020_Status: string;
+  Security_x0020_Comments: string;
+  Security_x0020_Status: string;
+  HR_x0020_Comments: string;
+  HR_x0020_Status: string;
+  DBS_x0020_Comments: string;
+  DBS_x0020_Status: string;
   // Status
   Status: string;
   // Metadata
@@ -102,8 +149,130 @@ export interface IRequestUpdate {
   Security_x0020_Approver?: string;
   HR_x0020_Business_x0020_Partner_?: string;
   DBS_x0020_Approver?: string;
+  // Line Manager extra fields
+  JML_x0020_Date?: string;
+  Files_x0020_Manuals?: string;
+  Tools_x0020_Keys?: string;
+  Company_x0020_Assets?: string;
+  // Other approver extra fields
+  Sales_x0020_Deductions?: string;
+  Loan_x0020_Cleared?: string;
+  Employee_x0020_Housed?: string;
+  Car_x0020_Keys?: string;
+  Fuel_x0020_Card?: string;
+  Medical_x0020_Loan?: string;
+  Medical_x0020_Card?: string;
+  Credit_x0020_Card?: string;
+  Cash_x0020_Advances?: string;
+  Deleted_x0020_Concur?: string;
+  Card_x0020_Deactivated?: string;
+  Exit_x0020_Interview_x0020_Signe?: string;
+  Save_x0020_Option?: string;
+  Exit_x0020_Interview?: string;
+  JML_x0020_Reference_x0020_No?: string;
+  Sap_x0020_Reference_x0020_No?: string;
+  Deactivated_x0020_Voice_x0020_Da?: string;
+  Software_x0020_Cleared?: string;
+  Hardware_x0020_Cleared?: string;
+  Laptop_x0020_Returned?: string;
+  // Approval Comments & Status
+  Line_x0020_Manager_x0020_Comment?: string;
+  Line_x0020_Manager_x0020_Status?: string;
+  Staff_x0020_Comments?: string;
+  Staff_x0020_Status?: string;
+  Sacco_x0020_Comments?: string;
+  Sacco_x0020_Status?: string;
+  Facilities_x0020_Comments?: string;
+  Facilities_x0020_Status?: string;
+  Clinic_x0020_Comments?: string;
+  Clinic_x0020_Status?: string;
+  T_x0026_E_x0020_Comments?: string;
+  T_x0026_E_x0020_Status?: string;
+  Finance_x0020_Comments?: string;
+  Finance_x0020_Status?: string;
+  Security_x0020_Comments?: string;
+  Security_x0020_Status?: string;
+  HR_x0020_Comments?: string;
+  HR_x0020_Status?: string;
+  DBS_x0020_Comments?: string;
+  DBS_x0020_Status?: string;
   Status?: string;
 }
+
+// All select fields used by query functions
+const SELECT_FIELDS = [
+  'Id',
+  'Title',
+  'Email',
+  'Business_x0020_UnitId',
+  'Business_x0020_Unit/Id',
+  'Business_x0020_Unit/Title',
+  'Company_x0020_No',
+  'DepartmentId',
+  'Department/Id',
+  'Department/Title',
+  'Mobile_x0020_Number',
+  'Country',
+  'Date',
+  'Remarks',
+  'Line_x0020_Manager_x0020_Approve',
+  'Staff_x0020_Shop_x0020_Approver',
+  'Sacco_x0020_Approver',
+  'Facilities_x0020_Approver',
+  'Clinic_x0020_Approver',
+  'T_x0020__x0026__x0020_E_x0020_Ap',
+  'Finance_x0020_Approver',
+  'Security_x0020_Approver',
+  'HR_x0020_Business_x0020_Partner_',
+  'DBS_x0020_Approver',
+  'JML_x0020_Date',
+  'Files_x0020_Manuals',
+  'Tools_x0020_Keys',
+  'Company_x0020_Assets',
+  'Sales_x0020_Deductions',
+  'Loan_x0020_Cleared',
+  'Employee_x0020_Housed',
+  'Car_x0020_Keys',
+  'Fuel_x0020_Card',
+  'Medical_x0020_Loan',
+  'Medical_x0020_Card',
+  'Credit_x0020_Card',
+  'Cash_x0020_Advances',
+  'Deleted_x0020_Concur',
+  'Card_x0020_Deactivated',
+  'Exit_x0020_Interview_x0020_Signe',
+  'Save_x0020_Option',
+  'Exit_x0020_Interview',
+  'JML_x0020_Reference_x0020_No',
+  'Sap_x0020_Reference_x0020_No',
+  'Deactivated_x0020_Voice_x0020_Da',
+  'Software_x0020_Cleared',
+  'Hardware_x0020_Cleared',
+  'Laptop_x0020_Returned',
+  'Line_x0020_Manager_x0020_Comment',
+  'Line_x0020_Manager_x0020_Status',
+  'Staff_x0020_Comments',
+  'Staff_x0020_Status',
+  'Sacco_x0020_Comments',
+  'Sacco_x0020_Status',
+  'Facilities_x0020_Comments',
+  'Facilities_x0020_Status',
+  'Clinic_x0020_Comments',
+  'Clinic_x0020_Status',
+  'T_x0026_E_x0020_Comments',
+  'T_x0026_E_x0020_Status',
+  'Finance_x0020_Comments',
+  'Finance_x0020_Status',
+  'Security_x0020_Comments',
+  'Security_x0020_Status',
+  'HR_x0020_Comments',
+  'HR_x0020_Status',
+  'DBS_x0020_Comments',
+  'DBS_x0020_Status',
+  'Status',
+  'Created',
+  'Modified',
+];
 
 /**
  * Get all requests from SharePoint list
@@ -114,35 +283,7 @@ export const getRequests = async (): Promise<IRequest[]> => {
     const sp = getSP();
     const items = await sp.web.lists
       .getByTitle(LIST_NAME)
-      .items.select(
-        'Id',
-        'Title',
-        'Email',
-        'Business_x0020_UnitId',
-        'Business_x0020_Unit/Id',
-        'Business_x0020_Unit/Title',
-        'Company_x0020_No',
-        'DepartmentId',
-        'Department/Id',
-        'Department/Title',
-        'Mobile_x0020_Number',
-        'Country',
-        'Date',
-        'Remarks',
-        'Line_x0020_Manager_x0020_Approve',
-        'Staff_x0020_Shop_x0020_Approver',
-        'Sacco_x0020_Approver',
-        'Facilities_x0020_Approver',
-        'Clinic_x0020_Approver',
-        'T_x0020__x0026__x0020_E_x0020_Ap',
-        'Finance_x0020_Approver',
-        'Security_x0020_Approver',
-        'HR_x0020_Business_x0020_Partner_',
-        'DBS_x0020_Approver',
-        'Status',
-        'Created',
-        'Modified'
-      )
+      .items.select(...SELECT_FIELDS)
       .expand('Business_x0020_Unit', 'Department')
       .orderBy('Created', false)();
 
@@ -161,35 +302,7 @@ export const getMyRequests = async (userEmail: string): Promise<IRequest[]> => {
     const sp = getSP();
     const items = await sp.web.lists
       .getByTitle(LIST_NAME)
-      .items.select(
-        'Id',
-        'Title',
-        'Email',
-        'Business_x0020_UnitId',
-        'Business_x0020_Unit/Id',
-        'Business_x0020_Unit/Title',
-        'Company_x0020_No',
-        'DepartmentId',
-        'Department/Id',
-        'Department/Title',
-        'Mobile_x0020_Number',
-        'Country',
-        'Date',
-        'Remarks',
-        'Line_x0020_Manager_x0020_Approve',
-        'Staff_x0020_Shop_x0020_Approver',
-        'Sacco_x0020_Approver',
-        'Facilities_x0020_Approver',
-        'Clinic_x0020_Approver',
-        'T_x0020__x0026__x0020_E_x0020_Ap',
-        'Finance_x0020_Approver',
-        'Security_x0020_Approver',
-        'HR_x0020_Business_x0020_Partner_',
-        'DBS_x0020_Approver',
-        'Status',
-        'Created',
-        'Modified'
-      )
+      .items.select(...SELECT_FIELDS)
       .expand('Business_x0020_Unit', 'Department')
       .filter(`Email eq '${userEmail}'`)
       .orderBy('Created', false)();
@@ -210,35 +323,7 @@ export const getRequestById = async (id: number): Promise<IRequest> => {
     const item = await sp.web.lists
       .getByTitle(LIST_NAME)
       .items.getById(id)
-      .select(
-        'Id',
-        'Title',
-        'Email',
-        'Business_x0020_UnitId',
-        'Business_x0020_Unit/Id',
-        'Business_x0020_Unit/Title',
-        'Company_x0020_No',
-        'DepartmentId',
-        'Department/Id',
-        'Department/Title',
-        'Mobile_x0020_Number',
-        'Country',
-        'Date',
-        'Remarks',
-        'Line_x0020_Manager_x0020_Approve',
-        'Staff_x0020_Shop_x0020_Approver',
-        'Sacco_x0020_Approver',
-        'Facilities_x0020_Approver',
-        'Clinic_x0020_Approver',
-        'T_x0020__x0026__x0020_E_x0020_Ap',
-        'Finance_x0020_Approver',
-        'Security_x0020_Approver',
-        'HR_x0020_Business_x0020_Partner_',
-        'DBS_x0020_Approver',
-        'Status',
-        'Created',
-        'Modified'
-      )
+      .select(...SELECT_FIELDS)
       .expand('Business_x0020_Unit', 'Department')();
 
     return item as IRequest;
@@ -286,48 +371,21 @@ export const createRequest = async (request: IRequestCreate): Promise<IRequest> 
 };
 
 /**
- * Update an existing request
+ * Update an existing request — accepts a partial record of any updatable fields
  */
 export const updateRequest = async (id: number, request: IRequestUpdate): Promise<void> => {
   try {
     const sp = getSP();
-
-    // Build update object, only including provided fields
     const updateData: Record<string, unknown> = {};
 
-    if (request.Title !== undefined) updateData.Title = request.Title;
-    if (request.Email !== undefined) updateData.Email = request.Email;
-    if (request.Business_x0020_UnitId !== undefined)
-      updateData.Business_x0020_UnitId = request.Business_x0020_UnitId;
-    if (request.Company_x0020_No !== undefined)
-      updateData.Company_x0020_No = request.Company_x0020_No;
-    if (request.DepartmentId !== undefined) updateData.DepartmentId = request.DepartmentId;
-    if (request.Mobile_x0020_Number !== undefined)
-      updateData.Mobile_x0020_Number = request.Mobile_x0020_Number;
-    if (request.Country !== undefined) updateData.Country = request.Country;
-    if (request.Date !== undefined) updateData.Date = request.Date;
-    if (request.Remarks !== undefined) updateData.Remarks = request.Remarks;
-    if (request.Line_x0020_Manager_x0020_Approve !== undefined)
-      updateData.Line_x0020_Manager_x0020_Approve = request.Line_x0020_Manager_x0020_Approve;
-    if (request.Staff_x0020_Shop_x0020_Approver !== undefined)
-      updateData.Staff_x0020_Shop_x0020_Approver = request.Staff_x0020_Shop_x0020_Approver;
-    if (request.Sacco_x0020_Approver !== undefined)
-      updateData.Sacco_x0020_Approver = request.Sacco_x0020_Approver;
-    if (request.Facilities_x0020_Approver !== undefined)
-      updateData.Facilities_x0020_Approver = request.Facilities_x0020_Approver;
-    if (request.Clinic_x0020_Approver !== undefined)
-      updateData.Clinic_x0020_Approver = request.Clinic_x0020_Approver;
-    if (request.T_x0020__x0026__x0020_E_x0020_Ap !== undefined)
-      updateData.T_x0020__x0026__x0020_E_x0020_Ap = request.T_x0020__x0026__x0020_E_x0020_Ap;
-    if (request.Finance_x0020_Approver !== undefined)
-      updateData.Finance_x0020_Approver = request.Finance_x0020_Approver;
-    if (request.Security_x0020_Approver !== undefined)
-      updateData.Security_x0020_Approver = request.Security_x0020_Approver;
-    if (request.HR_x0020_Business_x0020_Partner_ !== undefined)
-      updateData.HR_x0020_Business_x0020_Partner_ = request.HR_x0020_Business_x0020_Partner_;
-    if (request.DBS_x0020_Approver !== undefined)
-      updateData.DBS_x0020_Approver = request.DBS_x0020_Approver;
-    if (request.Status !== undefined) updateData.Status = request.Status;
+    // Dynamically build update payload from non-undefined fields
+    for (const key in request) {
+      if (!Object.prototype.hasOwnProperty.call(request, key)) continue;
+      const value = request[key as keyof IRequestUpdate];
+      if (value !== undefined) {
+        updateData[key] = value;
+      }
+    }
 
     await sp.web.lists.getByTitle(LIST_NAME).items.getById(id).update(updateData);
   } catch (error) {

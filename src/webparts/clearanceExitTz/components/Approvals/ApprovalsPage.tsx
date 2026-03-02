@@ -13,12 +13,199 @@ import {
   Button,
   Text,
   SearchBox,
-  SelectTabEvent,
-  SelectTabData,
+  Spinner,
+  Textarea,
+  Field,
 } from '@fluentui/react-components';
-import { CheckmarkRegular, DismissRegular, EyeRegular } from '@fluentui/react-icons';
+import {
+  CheckmarkRegular,
+  DismissRegular,
+  EyeRegular,
+  ClockRegular,
+  CheckmarkCircleRegular,
+  DismissCircleRegular,
+} from '@fluentui/react-icons';
+
+import '@pnp/sp/site-users';
 
 import * as React from 'react';
+
+import {
+  getSP,
+  getRequests,
+  updateRequest,
+  getApprovers,
+  getApproverRolesByType,
+} from '../../services';
+import type { IRequest, IApprover, IApproverRole } from '../../services';
+import { Panel } from '../common';
+
+// ─── Approval role config ─────────────────────────────────────────────────────
+// Maps each approver role to its corresponding SharePoint columns on the Request list
+
+interface IApprovalRoleConfig {
+  /** Display label for the tab */
+  label: string;
+  /** Role title in the Approver Roles list (used to match the user) */
+  roleTitle: string;
+  /** Field on the Request item that stores who the approver is (by name) */
+  approverField: keyof IRequest;
+  /** Field for approval comments */
+  commentsField: keyof IRequest;
+  /** Field for approval status */
+  statusField: keyof IRequest;
+}
+
+const APPROVAL_ROLES: IApprovalRoleConfig[] = [
+  {
+    label: 'Line Manager',
+    roleTitle: 'Line Manager',
+    approverField: 'Line_x0020_Manager_x0020_Approve',
+    commentsField: 'Line_x0020_Manager_x0020_Comment',
+    statusField: 'Line_x0020_Manager_x0020_Status',
+  },
+  {
+    label: 'Staff Shop',
+    roleTitle: 'Staff Shop Approver',
+    approverField: 'Staff_x0020_Shop_x0020_Approver',
+    commentsField: 'Staff_x0020_Comments',
+    statusField: 'Staff_x0020_Status',
+  },
+  {
+    label: 'Sacco',
+    roleTitle: 'Sacco Approver',
+    approverField: 'Sacco_x0020_Approver',
+    commentsField: 'Sacco_x0020_Comments',
+    statusField: 'Sacco_x0020_Status',
+  },
+  {
+    label: 'Facilities',
+    roleTitle: 'Facilities Approver',
+    approverField: 'Facilities_x0020_Approver',
+    commentsField: 'Facilities_x0020_Comments',
+    statusField: 'Facilities_x0020_Status',
+  },
+  {
+    label: 'Clinic',
+    roleTitle: 'Clinic Approver',
+    approverField: 'Clinic_x0020_Approver',
+    commentsField: 'Clinic_x0020_Comments',
+    statusField: 'Clinic_x0020_Status',
+  },
+  {
+    label: 'T & E',
+    roleTitle: 'T & E Approver',
+    approverField: 'T_x0020__x0026__x0020_E_x0020_Ap',
+    commentsField: 'T_x0026_E_x0020_Comments',
+    statusField: 'T_x0026_E_x0020_Status',
+  },
+  {
+    label: 'Finance',
+    roleTitle: 'Finance Approver',
+    approverField: 'Finance_x0020_Approver',
+    commentsField: 'Finance_x0020_Comments',
+    statusField: 'Finance_x0020_Status',
+  },
+  {
+    label: 'Security',
+    roleTitle: 'Security Approver',
+    approverField: 'Security_x0020_Approver',
+    commentsField: 'Security_x0020_Comments',
+    statusField: 'Security_x0020_Status',
+  },
+  {
+    label: 'HR Business Partner',
+    roleTitle: 'HR Business Partner Approver',
+    approverField: 'HR_x0020_Business_x0020_Partner_',
+    commentsField: 'HR_x0020_Comments',
+    statusField: 'HR_x0020_Status',
+  },
+  {
+    label: 'DBS',
+    roleTitle: 'DBS Approver',
+    approverField: 'DBS_x0020_Approver',
+    commentsField: 'DBS_x0020_Comments',
+    statusField: 'DBS_x0020_Status',
+  },
+];
+
+// Roles that can approve in parallel before HR
+const PRE_HR_ROLE_TITLES = new Set([
+  'Line Manager',
+  'Staff Shop Approver',
+  'Sacco Approver',
+  'Facilities Approver',
+  'Clinic Approver',
+  'T & E Approver',
+  'Finance Approver',
+  'Security Approver',
+]);
+
+// Only these managerial roles should be exempt and see all tabs.
+const EXEMPT_MANAGERIAL_ROLE_TITLES = new Set(['Admin', 'HR Advisor', 'HR Advisors']);
+
+type ExtraFieldType = 'yesno' | 'text' | 'date';
+
+interface IRoleExtraFieldConfig {
+  field: keyof IRequest;
+  label: string;
+  type: ExtraFieldType;
+}
+
+const ROLE_EXTRA_FIELDS: Record<string, IRoleExtraFieldConfig[]> = {
+  'Line Manager': [
+    { field: 'JML_x0020_Date', label: 'Last Date As Per JML', type: 'date' },
+    { field: 'Files_x0020_Manuals', label: 'Files & Manuals', type: 'yesno' },
+    { field: 'Tools_x0020_Keys', label: 'Work Tools & Office Keys', type: 'yesno' },
+    { field: 'Company_x0020_Assets', label: 'Company Assets Returned', type: 'yesno' },
+  ],
+  'Staff Shop Approver': [
+    { field: 'Sales_x0020_Deductions', label: 'Sales Deductions', type: 'yesno' },
+  ],
+  'Sacco Approver': [{ field: 'Loan_x0020_Cleared', label: 'Loan Cleared', type: 'yesno' }],
+  'Facilities Approver': [
+    { field: 'Employee_x0020_Housed', label: 'Employee Housed', type: 'yesno' },
+    { field: 'Car_x0020_Keys', label: 'Company Car Keys Returned', type: 'yesno' },
+    { field: 'Fuel_x0020_Card', label: 'Fuel Card Returned', type: 'yesno' },
+  ],
+  'Clinic Approver': [
+    { field: 'Medical_x0020_Loan', label: 'Medical Loan', type: 'text' },
+    { field: 'Medical_x0020_Card', label: 'Medical Card(S) Deactivated & Returned', type: 'yesno' },
+  ],
+  'Finance Approver': [
+    { field: 'Credit_x0020_Card', label: 'P/Credit Card Returned', type: 'yesno' },
+    { field: 'Cash_x0020_Advances', label: 'Cash Advances (If Applicable)', type: 'text' },
+    { field: 'Deleted_x0020_Concur', label: 'Deleted From Concur', type: 'yesno' },
+  ],
+  'Security Approver': [
+    { field: 'Card_x0020_Deactivated', label: 'Staff Card Deactivated & Returned', type: 'yesno' },
+  ],
+  'HR Business Partner Approver': [
+    {
+      field: 'Exit_x0020_Interview_x0020_Signe',
+      label: 'Exit Interview Documented & Signed',
+      type: 'yesno',
+    },
+    { field: 'Save_x0020_Option', label: 'Share Save Option', type: 'yesno' },
+    { field: 'Exit_x0020_Interview', label: 'Have You Attended An Exit Interview?', type: 'yesno' },
+  ],
+  'DBS Approver': [
+    { field: 'JML_x0020_Reference_x0020_No', label: 'JML Reference Number', type: 'text' },
+    { field: 'Sap_x0020_Reference_x0020_No', label: 'Sap Reference Number', type: 'text' },
+    { field: 'Software_x0020_Cleared', label: 'Software Cleared', type: 'yesno' },
+    { field: 'Hardware_x0020_Cleared', label: 'Hardware Cleared', type: 'yesno' },
+    { field: 'Laptop_x0020_Returned', label: 'Laptop Returned', type: 'yesno' },
+    {
+      field: 'Deactivated_x0020_Voice_x0020_Da',
+      label: 'Deactivated Voice & Data Bundles',
+      type: 'yesno',
+    },
+  ],
+};
+
+type StatusFilter = 'Pending' | 'Approved' | 'Rejected';
+
+// ─── Styles ───────────────────────────────────────────────────────────────────
 
 const useStyles = makeStyles({
   container: {
@@ -27,8 +214,27 @@ const useStyles = makeStyles({
     height: '100%',
     padding: tokens.spacingHorizontalL,
   },
-  tabList: {
-    marginBottom: tokens.spacingVerticalL,
+  loadingState: {
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: tokens.spacingVerticalXXL,
+  },
+  errorState: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: tokens.spacingVerticalXXL,
+    gap: tokens.spacingVerticalM,
+    color: tokens.colorPaletteRedForeground1,
+  },
+  roleTabList: {
+    marginBottom: tokens.spacingVerticalM,
+  },
+  statusTabList: {
+    marginBottom: tokens.spacingVerticalM,
+    justifyContent: 'center',
   },
   toolbar: {
     display: 'flex',
@@ -43,10 +249,6 @@ const useStyles = makeStyles({
   content: {
     flex: 1,
     overflow: 'auto',
-  },
-  actions: {
-    display: 'flex',
-    gap: tokens.spacingHorizontalS,
   },
   emptyState: {
     display: 'flex',
@@ -82,89 +284,761 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase300,
     color: tokens.colorNeutralForeground1,
   },
+  actions: {
+    display: 'flex',
+    gap: tokens.spacingHorizontalS,
+  },
+  // Detail panel styles
+  detailSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    paddingBottom: tokens.spacingVerticalL,
+  },
+  detailGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalXL}`,
+  },
+  detailLabel: {
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+    fontWeight: tokens.fontWeightSemibold,
+    textTransform: 'uppercase' as const,
+    letterSpacing: '0.5px',
+  },
+  detailValue: {
+    fontSize: tokens.fontSizeBase300,
+    color: tokens.colorNeutralForeground1,
+  },
+  divider: {
+    borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
+    margin: `${tokens.spacingVerticalM} 0`,
+  },
+  approvalSection: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: tokens.spacingVerticalM,
+    marginTop: tokens.spacingVerticalM,
+    padding: tokens.spacingHorizontalM,
+    backgroundColor: tokens.colorNeutralBackground2,
+    borderRadius: tokens.borderRadiusMedium,
+  },
+  approvalTitle: {
+    fontSize: tokens.fontSizeBase400,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+  },
+  approvalButtons: {
+    display: 'flex',
+    gap: tokens.spacingHorizontalM,
+    marginTop: tokens.spacingVerticalS,
+  },
+  lineManagerFieldGrid: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+  },
+  lineManagerSelect: {
+    width: '100%',
+    height: '32px',
+    padding: '0 8px',
+    fontSize: tokens.fontSizeBase300,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusMedium,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    outline: 'none',
+  },
+  backButton: {
+    marginBottom: tokens.spacingVerticalM,
+  },
+  countBadge: {
+    marginLeft: tokens.spacingHorizontalXS,
+    fontSize: tokens.fontSizeBase100,
+  },
+  noAccessState: {
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: tokens.spacingVerticalXXL,
+    gap: tokens.spacingVerticalM,
+    color: tokens.colorNeutralForeground3,
+    textAlign: 'center' as const,
+  },
+  // Status badge styles (matching MyRequestsList)
+  statusBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalXS,
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    borderRadius: tokens.borderRadiusMedium,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  statusPending: {
+    backgroundColor: '#FFF4CE',
+    color: '#835C00',
+  },
+  statusApproved: {
+    backgroundColor: '#DFF6DD',
+    color: '#0E700E',
+  },
+  statusRejected: {
+    backgroundColor: '#FDE7E9',
+    color: '#A80000',
+  },
+  statusIcon: {
+    fontSize: '16px',
+  },
 });
 
-interface IApprovalRequest {
-  id: string;
-  employeeName: string;
-  department: string;
-  dateOfExit: string;
-  dateSubmitted: string;
-  status: 'Pending' | 'Approved' | 'Rejected';
-}
+// ─── Status Badge Component (matching MyRequestsList style) ───────────────────
 
-type TabValue = 'pending' | 'history';
+const StatusBadge: React.FC<{ status: string }> = ({ status }) => {
+  const badgeStyles = useStyles();
+
+  const getConfig = (s: string): { icon: React.ReactNode; className: string; label: string } => {
+    switch (s) {
+      case 'Approved':
+        return {
+          icon: <CheckmarkCircleRegular className={badgeStyles.statusIcon} />,
+          className: badgeStyles.statusApproved,
+          label: 'Approved',
+        };
+      case 'Rejected':
+        return {
+          icon: <DismissCircleRegular className={badgeStyles.statusIcon} />,
+          className: badgeStyles.statusRejected,
+          label: 'Rejected',
+        };
+      case 'Pending':
+      default:
+        return {
+          icon: <ClockRegular className={badgeStyles.statusIcon} />,
+          className: badgeStyles.statusPending,
+          label: s || 'Pending',
+        };
+    }
+  };
+
+  const config = getConfig(status);
+  return (
+    <span className={`${badgeStyles.statusBadge} ${config.className}`}>
+      {config.icon}
+      {config.label}
+    </span>
+  );
+};
+
+// ─── Component ────────────────────────────────────────────────────────────────
 
 export const ApprovalsPage: React.FC = () => {
   const styles = useStyles();
-  const [selectedTab, setSelectedTab] = React.useState<TabValue>('pending');
+
+  // Loading / error
+  const [isLoading, setIsLoading] = React.useState(true);
+  const [error, setError] = React.useState<string | undefined>(undefined);
+
+  // Data
+  const [allRequests, setAllRequests] = React.useState<IRequest[]>([]);
+  const [visibleRoles, setVisibleRoles] = React.useState<IApprovalRoleConfig[]>([]);
+  const [isExemptUser, setIsExemptUser] = React.useState(false);
+
+  // Current user
+  const [currentUserName, setCurrentUserName] = React.useState('');
+
+  // UI state
+  const [selectedRoleIdx, setSelectedRoleIdx] = React.useState(0);
+  const [statusFilter, setStatusFilter] = React.useState<StatusFilter>('Pending');
   const [searchQuery, setSearchQuery] = React.useState('');
 
-  // Sample data
-  const pendingRequests: IApprovalRequest[] = [
-    {
-      id: '1',
-      employeeName: 'John Doe',
-      department: 'Technology',
-      dateOfExit: '2024-02-15',
-      dateSubmitted: '2024-01-20',
-      status: 'Pending',
-    },
-  ];
-
-  const historyRequests: IApprovalRequest[] = [
-    {
-      id: '2',
-      employeeName: 'Jane Smith',
-      department: 'HR',
-      dateOfExit: '2024-01-10',
-      dateSubmitted: '2024-01-01',
-      status: 'Approved',
-    },
-  ];
-
-  const handleTabSelect = (event: SelectTabEvent, data: SelectTabData): void => {
-    setSelectedTab(data.value as TabValue);
-  };
-
-  const requests = selectedTab === 'pending' ? pendingRequests : historyRequests;
-  const filteredRequests = requests.filter(
-    req =>
-      req.employeeName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      req.department.toLowerCase().includes(searchQuery.toLowerCase())
+  // Detail panel
+  const [selectedRequest, setSelectedRequest] = React.useState<IRequest | undefined>(undefined);
+  const [panelOpen, setPanelOpen] = React.useState(false);
+  const [approvalComment, setApprovalComment] = React.useState('');
+  const [isSubmittingAction, setIsSubmittingAction] = React.useState(false);
+  const [actionSuccess, setActionSuccess] = React.useState('');
+  // Role-specific extra fields (Line Manager + other approvers)
+  const [roleExtraFieldValues, setRoleExtraFieldValues] = React.useState<Record<string, string>>(
+    {}
   );
 
-  const getStatusBadgeColor = (
-    status: IApprovalRequest['status']
-  ): 'warning' | 'success' | 'danger' => {
-    switch (status) {
-      case 'Pending':
-        return 'warning';
-      case 'Approved':
-        return 'success';
-      case 'Rejected':
-        return 'danger';
-      default:
-        return 'warning';
+  // ─── Fetch current user's roles and all requests ────────────────────────────
+
+  const loadData = React.useCallback(async (): Promise<void> => {
+    setIsLoading(true);
+    setError(undefined);
+
+    try {
+      const sp = getSP();
+      const [currentUser, requests, allApprovers, managerialRoles] = await Promise.all([
+        sp.web.currentUser(),
+        getRequests(),
+        getApprovers(),
+        getApproverRolesByType('Managerial'),
+      ]);
+
+      setCurrentUserName(currentUser.Title);
+      setAllRequests(requests);
+
+      // Determine if user is exempt (Admin/HR Advisor only)
+      const userApproverEntries = allApprovers.filter(
+        (a: IApprover) => a.Email.toLowerCase() === currentUser.Email.toLowerCase()
+      );
+      const managerialRoleIds = new Set(managerialRoles.map((r: IApproverRole) => r.Id));
+      const userManagerialRoleTitles = new Set(
+        userApproverEntries
+          .filter((a: IApprover) => managerialRoleIds.has(a.RoleId))
+          .map((a: IApprover) => a.Role?.Title)
+          .filter(Boolean) as string[]
+      );
+      const userIsExempt = Array.from(userManagerialRoleTitles).some(roleTitle =>
+        EXEMPT_MANAGERIAL_ROLE_TITLES.has(roleTitle)
+      );
+      setIsExemptUser(userIsExempt);
+
+      // If exempt (Admin/HR Advisor), they see ALL approval tabs
+      if (userIsExempt) {
+        setVisibleRoles(APPROVAL_ROLES);
+      } else {
+        // Otherwise only show tabs for roles the user has been assigned as approver
+        const userRoleTitles = new Set(
+          userApproverEntries.map((a: IApprover) => a.Role?.Title).filter(Boolean) as string[]
+        );
+
+        const userVisibleRoles = APPROVAL_ROLES.filter(
+          role => role.roleTitle === 'Line Manager' || userRoleTitles.has(role.roleTitle)
+        );
+        setVisibleRoles(userVisibleRoles);
+      }
+    } catch (err) {
+      console.error('Error loading approvals data:', err);
+      setError('Failed to load approvals data. Please try again.');
+    } finally {
+      setIsLoading(false);
     }
+  }, []);
+
+  React.useEffect(() => {
+    loadData().catch(() => undefined);
+  }, [loadData]);
+
+  // ─── Derived data ──────────────────────────────────────────────────────────
+
+  const getNormalizedRoleStatus = React.useCallback(
+    (request: IRequest, role: IApprovalRoleConfig): string => {
+      const rawStatus = (request[role.statusField] as string) || '';
+      return rawStatus || 'Pending';
+    },
+    []
+  );
+
+  const isRoleAssignedOnRequest = React.useCallback(
+    (request: IRequest, role: IApprovalRoleConfig): boolean => {
+      const assignedApprover = (request[role.approverField] as string) || '';
+      return Boolean(assignedApprover.trim());
+    },
+    []
+  );
+
+  // Workflow rule:
+  // 1) Pre-HR approvers can act in parallel.
+  // 2) HR can act only after all assigned pre-HR approvers are Approved.
+  // 3) DBS can act only after HR is Approved.
+  const isRoleActionAvailable = React.useCallback(
+    (request: IRequest, role: IApprovalRoleConfig): boolean => {
+      if (!isRoleAssignedOnRequest(request, role)) return false;
+
+      if (role.roleTitle === 'HR Business Partner Approver') {
+        for (const preRole of APPROVAL_ROLES) {
+          if (!PRE_HR_ROLE_TITLES.has(preRole.roleTitle)) continue;
+          if (!isRoleAssignedOnRequest(request, preRole)) continue;
+          if (getNormalizedRoleStatus(request, preRole) !== 'Approved') {
+            return false;
+          }
+        }
+        return true;
+      }
+
+      if (role.roleTitle === 'DBS Approver') {
+        const hrRole = APPROVAL_ROLES.find(r => r.roleTitle === 'HR Business Partner Approver');
+        if (!hrRole) return false;
+        if (!isRoleAssignedOnRequest(request, hrRole)) return false;
+        return getNormalizedRoleStatus(request, hrRole) === 'Approved';
+      }
+
+      return true;
+    },
+    [getNormalizedRoleStatus, isRoleAssignedOnRequest]
+  );
+
+  // Keep only tabs that still have pending actionable requests.
+  // For HR/DBS, keep tabs visible once requests have reached that stage.
+  const roleTabs = React.useMemo(() => {
+    return visibleRoles.filter(role =>
+      allRequests.some(req => {
+        if (!isRoleActionAvailable(req, role)) return false;
+
+        const assignedApprover = (req[role.approverField] as string) || '';
+        if (!isExemptUser && assignedApprover.toLowerCase() !== currentUserName.toLowerCase()) {
+          return false;
+        }
+
+        const roleStatus = getNormalizedRoleStatus(req, role);
+        const isHrOrDbsRole =
+          role.roleTitle === 'HR Business Partner Approver' || role.roleTitle === 'DBS Approver';
+
+        // HR/DBS tabs remain visible once any request reaches their stage.
+        if (isHrOrDbsRole) {
+          return roleStatus === 'Pending' || roleStatus === 'Approved' || roleStatus === 'Rejected';
+        }
+
+        // Other tabs remain pending-queue only.
+        return roleStatus === 'Pending';
+      })
+    );
+  }, [
+    visibleRoles,
+    allRequests,
+    isExemptUser,
+    isRoleActionAvailable,
+    currentUserName,
+    getNormalizedRoleStatus,
+  ]);
+
+  // Keep selected tab index valid when tabs are dynamically hidden.
+  React.useEffect(() => {
+    if (selectedRoleIdx >= roleTabs.length) {
+      setSelectedRoleIdx(0);
+    }
+  }, [selectedRoleIdx, roleTabs.length]);
+
+  const activeRole = roleTabs[selectedRoleIdx];
+
+  const filteredRequests = React.useMemo(() => {
+    if (!activeRole) return [];
+
+    return allRequests
+      .filter(req => {
+        if (!isRoleActionAvailable(req, activeRole)) return false;
+
+        const assignedApprover = (req[activeRole.approverField] as string) || '';
+
+        // Non-admin users only see requests where they are the assigned approver
+        if (!isExemptUser) {
+          if (assignedApprover.toLowerCase() !== currentUserName.toLowerCase()) {
+            return false;
+          }
+        }
+
+        // Filter by approval status for this specific role
+        const roleStatus = getNormalizedRoleStatus(req, activeRole);
+
+        // Regular approvers should not keep seeing already actioned requests
+        if (!isExemptUser && roleStatus !== 'Pending') {
+          return false;
+        }
+
+        if (statusFilter === 'Pending') {
+          return roleStatus === 'Pending';
+        }
+        return roleStatus === statusFilter;
+      })
+      .filter(req => {
+        // Search filter
+        if (!searchQuery) return true;
+        const q = searchQuery.toLowerCase();
+        return (
+          req.Title.toLowerCase().includes(q) ||
+          (req.Department?.Title || '').toLowerCase().includes(q) ||
+          (req.Business_x0020_Unit?.Title || '').toLowerCase().includes(q)
+        );
+      });
+  }, [
+    allRequests,
+    activeRole,
+    statusFilter,
+    searchQuery,
+    isExemptUser,
+    currentUserName,
+    getNormalizedRoleStatus,
+    isRoleActionAvailable,
+  ]);
+
+  // Count per status for badges
+  const statusCounts = React.useMemo(() => {
+    if (!activeRole) return { Pending: 0, Approved: 0, Rejected: 0 };
+
+    const counts = { Pending: 0, Approved: 0, Rejected: 0 };
+    allRequests.forEach(req => {
+      if (!isRoleActionAvailable(req, activeRole)) return;
+
+      const assignedApprover = (req[activeRole.approverField] as string) || '';
+
+      if (!isExemptUser) {
+        if (assignedApprover.toLowerCase() !== currentUserName.toLowerCase()) return;
+      }
+      const roleStatus = getNormalizedRoleStatus(req, activeRole);
+      if (roleStatus === 'Pending') {
+        counts.Pending++;
+      } else if (roleStatus === 'Approved') {
+        counts.Approved++;
+      } else if (roleStatus === 'Rejected') {
+        counts.Rejected++;
+      }
+    });
+    return counts;
+  }, [
+    allRequests,
+    activeRole,
+    isExemptUser,
+    currentUserName,
+    getNormalizedRoleStatus,
+    isRoleActionAvailable,
+  ]);
+
+  const activeRoleExtraFields = React.useMemo<IRoleExtraFieldConfig[]>(() => {
+    if (!activeRole) return [];
+    return ROLE_EXTRA_FIELDS[activeRole.roleTitle] || [];
+  }, [activeRole]);
+
+  // ─── Handlers ──────────────────────────────────────────────────────────────
+
+  const handleViewRequest = (request: IRequest): void => {
+    setSelectedRequest(request);
+    const existingComment = activeRole ? (request[activeRole.commentsField] as string) || '' : '';
+    setApprovalComment(existingComment);
+    const extraValues: Record<string, string> = {};
+    const roleFields = activeRole ? ROLE_EXTRA_FIELDS[activeRole.roleTitle] || [] : [];
+    roleFields.forEach(f => {
+      extraValues[String(f.field)] = (request[f.field] as string) || '';
+    });
+    setRoleExtraFieldValues(extraValues);
+    setActionSuccess('');
+    setPanelOpen(true);
+  };
+
+  const handleClosePanel = (): void => {
+    setPanelOpen(false);
+    setSelectedRequest(undefined);
+    setApprovalComment('');
+    setRoleExtraFieldValues({});
+    setActionSuccess('');
+  };
+
+  const handleApprovalAction = async (action: 'Approved' | 'Rejected'): Promise<void> => {
+    if (!selectedRequest || !activeRole) return;
+
+    setIsSubmittingAction(true);
+    try {
+      const updatePayload: Record<string, string> = {
+        [activeRole.commentsField]: approvalComment,
+        [activeRole.statusField]: action,
+      };
+
+      activeRoleExtraFields.forEach(f => {
+        updatePayload[String(f.field)] = roleExtraFieldValues[String(f.field)] || '';
+      });
+
+      await updateRequest(selectedRequest.Id, updatePayload);
+
+      setActionSuccess(`Request ${action.toLowerCase()} successfully.`);
+
+      // Refresh data
+      await loadData();
+
+      // Close panel after a short delay
+      setTimeout(() => {
+        handleClosePanel();
+      }, 1500);
+    } catch (err) {
+      console.error(`Error ${action.toLowerCase()} request:`, err);
+      alert(`Failed to ${action.toLowerCase()} request. Please try again.`);
+    } finally {
+      setIsSubmittingAction(false);
+    }
+  };
+
+  const getRoleStatusDisplay = (request: IRequest): string => {
+    if (!activeRole) return 'Pending';
+    const status = (request[activeRole.statusField] as string) || '';
+    return status || 'Pending';
+  };
+
+  // ─── Render ────────────────────────────────────────────────────────────────
+
+  if (isLoading) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.loadingState}>
+          <Spinner size="medium" label="Loading approvals..." />
+        </div>
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.errorState}>
+          <Text size={400}>{error}</Text>
+          <Button appearance="primary" onClick={() => loadData().catch(() => undefined)}>
+            Retry
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
+  if (roleTabs.length === 0) {
+    return (
+      <div className={styles.container}>
+        <div className={styles.noAccessState}>
+          <Text size={500} weight="semibold">
+            No Pending Approvals
+          </Text>
+          <Text size={300}>You have no pending requests to action right now.</Text>
+        </div>
+      </div>
+    );
+  }
+
+  // Render request detail panel content
+  const renderDetailPanel = (): React.ReactNode => {
+    if (!selectedRequest || !activeRole) return undefined;
+
+    const roleStatus = getRoleStatusDisplay(selectedRequest);
+    const isPending = roleStatus === 'Pending';
+    const existingComments = (selectedRequest[activeRole.commentsField] as string) || '';
+
+    return (
+      <div>
+        {/* Employee Details */}
+        <div className={styles.detailSection}>
+          <Text className={styles.approvalTitle}>Employee Details</Text>
+          <div className={styles.detailGrid}>
+            <div>
+              <Text className={styles.detailLabel}>Name</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Title}</Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Email</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Email}</Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Business Unit</Text>
+              <Text className={styles.detailValue}>
+                {selectedRequest.Business_x0020_Unit?.Title || 'N/A'}
+              </Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Department</Text>
+              <Text className={styles.detailValue}>
+                {selectedRequest.Department?.Title || 'N/A'}
+              </Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Date of Exit</Text>
+              <Text className={styles.detailValue}>
+                {selectedRequest.Date ? new Date(selectedRequest.Date).toLocaleDateString() : 'N/A'}
+              </Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Overall Status</Text>
+              <StatusBadge status={selectedRequest.Status || 'Pending'} />
+            </div>
+          </div>
+          {selectedRequest.Remarks && (
+            <div>
+              <Text className={styles.detailLabel}>Remarks</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Remarks}</Text>
+            </div>
+          )}
+        </div>
+
+        <div className={styles.divider} />
+
+        {/* Approval Section */}
+        <div className={styles.approvalSection}>
+          <Text className={styles.approvalTitle}>{activeRole.label} Approval</Text>
+
+          <div>
+            <Text className={styles.detailLabel}>Current Status</Text>
+            <div style={{ marginTop: '4px' }}>
+              <StatusBadge status={roleStatus} />
+            </div>
+          </div>
+
+          {/* Show existing comments if already acted upon */}
+          {!isPending && existingComments && (
+            <div>
+              <Text className={styles.detailLabel}>Approver Comments</Text>
+              <Text className={styles.detailValue}>{existingComments}</Text>
+            </div>
+          )}
+
+          {/* Role-specific additional fields */}
+          {activeRoleExtraFields.length > 0 && (
+            <div className={styles.lineManagerFieldGrid}>
+              {activeRoleExtraFields.map(field => (
+                <Field key={String(field.field)} label={field.label}>
+                  {field.type === 'yesno' ? (
+                    <select
+                      value={roleExtraFieldValues[String(field.field)] || ''}
+                      onChange={e =>
+                        setRoleExtraFieldValues(prev => ({
+                          ...prev,
+                          [String(field.field)]: e.target.value,
+                        }))
+                      }
+                      disabled={!isPending}
+                      className={styles.lineManagerSelect}
+                    >
+                      <option value="">Select</option>
+                      <option value="Yes">Yes</option>
+                      <option value="No">No</option>
+                    </select>
+                  ) : (
+                    <input
+                      type={field.type === 'date' ? 'date' : 'text'}
+                      value={roleExtraFieldValues[String(field.field)] || ''}
+                      onChange={e =>
+                        setRoleExtraFieldValues(prev => ({
+                          ...prev,
+                          [String(field.field)]: e.target.value,
+                        }))
+                      }
+                      disabled={!isPending}
+                      className={styles.lineManagerSelect}
+                    />
+                  )}
+                </Field>
+              ))}
+            </div>
+          )}
+
+          {/* If pending, show comment box and action buttons */}
+          {isPending && (
+            <>
+              {actionSuccess ? (
+                <div style={{ padding: tokens.spacingVerticalM, textAlign: 'center' }}>
+                  <Text
+                    size={400}
+                    weight="semibold"
+                    style={{ color: tokens.colorPaletteGreenForeground1 }}
+                  >
+                    {actionSuccess}
+                  </Text>
+                </div>
+              ) : (
+                <>
+                  <Field label="Comments">
+                    <Textarea
+                      value={approvalComment}
+                      onChange={(_e, data) => setApprovalComment(data.value)}
+                      placeholder="Enter your comments (optional)..."
+                      rows={3}
+                      resize="vertical"
+                    />
+                  </Field>
+
+                  <div className={styles.approvalButtons}>
+                    <Button
+                      appearance="primary"
+                      icon={<CheckmarkRegular />}
+                      onClick={() => handleApprovalAction('Approved').catch(() => undefined)}
+                      disabled={isSubmittingAction}
+                    >
+                      {isSubmittingAction ? <Spinner size="tiny" /> : 'Approve'}
+                    </Button>
+                    <Button
+                      appearance="secondary"
+                      icon={<DismissRegular />}
+                      onClick={() => handleApprovalAction('Rejected').catch(() => undefined)}
+                      disabled={isSubmittingAction}
+                      style={{ color: tokens.colorPaletteRedForeground1 }}
+                    >
+                      {isSubmittingAction ? <Spinner size="tiny" /> : 'Reject'}
+                    </Button>
+                  </div>
+                </>
+              )}
+            </>
+          )}
+        </div>
+      </div>
+    );
   };
 
   return (
     <div className={styles.container}>
-      <TabList selectedValue={selectedTab} onTabSelect={handleTabSelect} className={styles.tabList}>
-        <Tab value="pending">Pending Approvals</Tab>
-        <Tab value="history">Approval History</Tab>
+      {/* Role tabs */}
+      <TabList
+        selectedValue={String(selectedRoleIdx)}
+        onTabSelect={(_e, data) => {
+          setSelectedRoleIdx(Number(data.value));
+          setStatusFilter('Pending');
+          setSearchQuery('');
+        }}
+        className={styles.roleTabList}
+      >
+        {roleTabs.map((role, idx) => (
+          <Tab key={role.roleTitle} value={String(idx)}>
+            {role.label}
+          </Tab>
+        ))}
       </TabList>
 
+      {/* Status sub-tabs */}
+      <TabList
+        selectedValue={statusFilter}
+        onTabSelect={(_e, data) => setStatusFilter(data.value as StatusFilter)}
+        className={styles.statusTabList}
+        size="small"
+      >
+        <Tab value="Pending">
+          Pending
+          {statusCounts.Pending > 0 && (
+            <Badge className={styles.countBadge} color="warning" appearance="filled" size="small">
+              {statusCounts.Pending}
+            </Badge>
+          )}
+        </Tab>
+        {isExemptUser && (
+          <Tab value="Approved">
+            Approved
+            {statusCounts.Approved > 0 && (
+              <Badge className={styles.countBadge} color="success" appearance="filled" size="small">
+                {statusCounts.Approved}
+              </Badge>
+            )}
+          </Tab>
+        )}
+        {isExemptUser && (
+          <Tab value="Rejected">
+            Rejected
+            {statusCounts.Rejected > 0 && (
+              <Badge className={styles.countBadge} color="danger" appearance="filled" size="small">
+                {statusCounts.Rejected}
+              </Badge>
+            )}
+          </Tab>
+        )}
+      </TabList>
+
+      {/* Search bar */}
       <div className={styles.toolbar}>
         <SearchBox
-          placeholder="Search by name or department..."
+          placeholder="Search by name, department, or business unit..."
           className={styles.searchBox}
           value={searchQuery}
-          onChange={(e, data) => setSearchQuery(data.value)}
+          onChange={(_e, data) => setSearchQuery(data.value)}
         />
       </div>
 
+      {/* Requests table */}
       <div className={styles.content}>
         {filteredRequests.length === 0 ? (
           <div className={styles.emptyState}>
@@ -172,67 +1046,73 @@ export const ApprovalsPage: React.FC = () => {
             <Text size={300}>
               {searchQuery
                 ? 'Try adjusting your search criteria'
-                : selectedTab === 'pending'
-                  ? 'No pending approvals at the moment'
-                  : 'No approval history available'}
+                : `No ${statusFilter.toLowerCase()} requests for ${activeRole?.label || ''} approval`}
             </Text>
           </div>
         ) : (
           <Table className={styles.table}>
             <TableHeader className={styles.tableHeader}>
               <TableRow>
-                <TableHeaderCell className={styles.tableHeaderCell}>Employee Name</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Employee</TableHeaderCell>
                 <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Business Unit</TableHeaderCell>
                 <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Date Submitted</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Submitted</TableHeaderCell>
                 <TableHeaderCell className={styles.tableHeaderCell}>Status</TableHeaderCell>
                 <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
               </TableRow>
             </TableHeader>
             <TableBody>
-              {filteredRequests.map(request => (
-                <TableRow key={request.id} className={styles.tableRow}>
-                  <TableCell className={styles.tableCell}>{request.employeeName}</TableCell>
-                  <TableCell className={styles.tableCell}>{request.department}</TableCell>
-                  <TableCell className={styles.tableCell}>{request.dateOfExit}</TableCell>
-                  <TableCell className={styles.tableCell}>{request.dateSubmitted}</TableCell>
-                  <TableCell className={styles.tableCell}>
-                    <Badge color={getStatusBadgeColor(request.status)} appearance="filled">
-                      {request.status}
-                    </Badge>
-                  </TableCell>
-                  <TableCell className={styles.tableCell}>
-                    <div className={styles.actions}>
-                      <Button
-                        icon={<EyeRegular />}
-                        appearance="subtle"
-                        size="small"
-                        title="View details"
-                      />
-                      {request.status === 'Pending' && (
-                        <>
-                          <Button
-                            icon={<CheckmarkRegular />}
-                            appearance="subtle"
-                            size="small"
-                            title="Approve"
-                          />
-                          <Button
-                            icon={<DismissRegular />}
-                            appearance="subtle"
-                            size="small"
-                            title="Reject"
-                          />
-                        </>
-                      )}
-                    </div>
-                  </TableCell>
-                </TableRow>
-              ))}
+              {filteredRequests.map(request => {
+                const roleStatus = getRoleStatusDisplay(request);
+                return (
+                  <TableRow key={request.Id} className={styles.tableRow}>
+                    <TableCell className={styles.tableCell}>{request.Title}</TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {request.Department?.Title || 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {request.Business_x0020_Unit?.Title || 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {request.Date ? new Date(request.Date).toLocaleDateString() : 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {request.Created ? new Date(request.Created).toLocaleDateString() : 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      <StatusBadge status={roleStatus} />
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      <div className={styles.actions}>
+                        <Button
+                          icon={<EyeRegular />}
+                          appearance="subtle"
+                          size="small"
+                          title="View & Act"
+                          onClick={() => handleViewRequest(request)}
+                        >
+                          {roleStatus === 'Pending' ? 'Review' : 'View'}
+                        </Button>
+                      </div>
+                    </TableCell>
+                  </TableRow>
+                );
+              })}
             </TableBody>
           </Table>
         )}
       </div>
+
+      {/* Detail / Approval Panel */}
+      <Panel
+        isOpen={panelOpen}
+        onDismiss={handleClosePanel}
+        title={`${activeRole?.label || ''} Approval - ${selectedRequest?.Title || ''}`}
+        size="medium"
+      >
+        {renderDetailPanel()}
+      </Panel>
     </div>
   );
 };

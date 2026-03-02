@@ -28,12 +28,14 @@ export type { IDepartment, IDepartmentCreate, IDepartmentUpdate } from './depart
 // Approver Roles Service
 export {
   getApproverRoles,
+  getApproverRolesByType,
   getApproverRoleById,
   createApproverRole,
   updateApproverRole,
   deleteApproverRole,
 } from './approverRolesService';
 export type {
+  RoleType,
   IApproverRole,
   IApproverRoleCreate,
   IApproverRoleUpdate,
@@ -59,3 +61,7 @@ export {
   deleteRequest,
 } from './requestsService';
 export type { IRequest, IRequestCreate, IRequestUpdate } from './requestsService';
+
+// People Service
+export { searchPeople, getProfilePhotoUrl } from './peopleService';
+export type { IPersonResult } from './peopleService';

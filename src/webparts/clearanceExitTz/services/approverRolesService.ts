@@ -4,12 +4,18 @@ import { getSP } from './spConfig';
 const LIST_NAME = 'Approver Roles';
 
 /**
+ * Role type to distinguish between managerial and approver roles
+ */
+export type RoleType = 'Managerial' | 'Approver';
+
+/**
  * Approver Role item interface matching SharePoint list columns
  */
 export interface IApproverRole {
   Id: number;
   Title: string; // Role name (SharePoint uses Title as default)
   Description: string;
+  RoleType: RoleType;
 }
 
 /**
@@ -18,6 +24,7 @@ export interface IApproverRole {
 export interface IApproverRoleCreate {
   Title: string;
   Description?: string;
+  RoleType: RoleType;
 }
 
 /**
@@ -26,6 +33,7 @@ export interface IApproverRoleCreate {
 export interface IApproverRoleUpdate {
   Title?: string;
   Description?: string;
+  RoleType?: RoleType;
 }
 
 /**
@@ -36,12 +44,31 @@ export const getApproverRoles = async (): Promise<IApproverRole[]> => {
     const sp = getSP();
     const items = await sp.web.lists
       .getByTitle(LIST_NAME)
-      .items.select('Id', 'Title', 'Description')
+      .items.select('Id', 'Title', 'Description', 'RoleType')
       .orderBy('Title', true)();
 
     return items as IApproverRole[];
   } catch (error) {
     console.error('Error fetching Approver Roles:', error);
+    throw error;
+  }
+};
+
+/**
+ * Fetch Approver Roles filtered by type
+ */
+export const getApproverRolesByType = async (roleType: RoleType): Promise<IApproverRole[]> => {
+  try {
+    const sp = getSP();
+    const items = await sp.web.lists
+      .getByTitle(LIST_NAME)
+      .items.select('Id', 'Title', 'Description', 'RoleType')
+      .filter(`RoleType eq '${roleType}'`)
+      .orderBy('Title', true)();
+
+    return items as IApproverRole[];
+  } catch (error) {
+    console.error(`Error fetching ${roleType} Roles:`, error);
     throw error;
   }
 };
@@ -55,7 +82,7 @@ export const getApproverRoleById = async (id: number): Promise<IApproverRole> =>
     const item = await sp.web.lists
       .getByTitle(LIST_NAME)
       .items.getById(id)
-      .select('Id', 'Title', 'Description')();
+      .select('Id', 'Title', 'Description', 'RoleType')();
 
     return item as IApproverRole;
   } catch (error) {
@@ -73,13 +100,14 @@ export const createApproverRole = async (data: IApproverRoleCreate): Promise<IAp
     const result = await sp.web.lists.getByTitle(LIST_NAME).items.add({
       Title: data.Title,
       Description: data.Description || '',
+      RoleType: data.RoleType,
     });
 
-    // Return the created item with its ID
     return {
       Id: result.Id,
       Title: data.Title,
       Description: data.Description || '',
+      RoleType: data.RoleType,
     };
   } catch (error) {
     console.error('Error creating Approver Role:', error);
@@ -99,6 +127,7 @@ export const updateApproverRole = async (id: number, data: IApproverRoleUpdate):
       .update({
         ...(data.Title !== undefined && { Title: data.Title }),
         ...(data.Description !== undefined && { Description: data.Description }),
+        ...(data.RoleType !== undefined && { RoleType: data.RoleType }),
       });
   } catch (error) {
     console.error(`Error updating Approver Role with ID ${id}:`, error);

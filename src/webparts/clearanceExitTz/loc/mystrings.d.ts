@@ -13,7 +13,7 @@ declare interface IClearanceExitTzWebPartStrings {
   UnknownEnvironment: string;
 }
 
-declare module "ClearanceExitTzWebPartStrings" {
+declare module 'ClearanceExitTzWebPartStrings' {
   const strings: IClearanceExitTzWebPartStrings;
   export = strings;
 }

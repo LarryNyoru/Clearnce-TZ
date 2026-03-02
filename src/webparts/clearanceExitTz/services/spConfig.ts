@@ -4,6 +4,8 @@ import { spfi, SPFI, SPFx } from '@pnp/sp';
 import '@pnp/sp/webs';
 import '@pnp/sp/lists';
 import '@pnp/sp/items';
+import '@pnp/sp/profiles';
+import '@pnp/sp/site-users';
 
 // Single instance of SPFI
 let _sp: SPFI | undefined = undefined;

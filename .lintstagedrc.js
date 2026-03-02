@@ -1,7 +1,7 @@
 module.exports = {
-  '*.{ts,tsx}': (files) => {
+  '*.{ts,tsx}': files => {
     // Filter out files that should be ignored
-    const filesToLint = files.filter((file) => {
+    const filesToLint = files.filter(file => {
       const normalizedPath = file.replace(/\\/g, '/');
 
       // Exclude localization directories
@@ -21,8 +21,8 @@ module.exports = {
 
     return [
       `eslint --fix --max-warnings=0 ${filesToLint.join(' ')}`,
-      `prettier --write ${filesToLint.join(' ')}`
+      `prettier --write ${filesToLint.join(' ')}`,
     ];
   },
-  '*.{json,md,yml,yaml}': ['prettier --write']
+  '*.{json,md,yml,yaml}': ['prettier --write'],
 };

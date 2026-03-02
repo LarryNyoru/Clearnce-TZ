@@ -215,7 +215,6 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({
             mode="create"
             initialData={{
               name: userName || '',
-              personalEmail: userEmail || '',
               country: userCountry || 'KENYA',
             }}
             onSubmit={handleFormSubmit}

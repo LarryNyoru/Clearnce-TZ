@@ -8,22 +8,34 @@ import {
   Divider,
   Text,
   Spinner,
+  Radio,
+  RadioGroup,
 } from '@fluentui/react-components';
-import { DismissRegular, ChevronRightRegular, CheckmarkCircleRegular } from '@fluentui/react-icons';
+import {
+  DismissRegular,
+  ChevronRightRegular,
+  CheckmarkCircleRegular,
+  SearchRegular,
+  DismissCircleRegular,
+} from '@fluentui/react-icons';
 
 import { useFormik } from 'formik';
 import * as React from 'react';
-import * as Yup from 'yup';
+import '@pnp/sp/site-users';
+import type { ObjectSchema } from 'yup';
 
 import {
   getBusinessUnits,
   getDepartments,
   getApprovers,
   createRequest,
-  IBusinessUnit,
-  IDepartment,
-  IApprover,
+  searchPeople,
 } from '../../services';
+import type { IBusinessUnit, IDepartment, IApprover, IPersonResult } from '../../services';
+
+// Use require to avoid import-x parser issues with yup ESM entrypoint.
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+const Yup: typeof import('yup') = require('yup');
 
 const useStyles = makeStyles({
   form: {
@@ -105,6 +117,183 @@ const useStyles = makeStyles({
     color: tokens.colorPaletteRedForeground1,
     marginTop: tokens.spacingVerticalXS,
   },
+  // Radio group row
+  radioRow: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    gap: tokens.spacingVerticalXS,
+    gridColumn: '1 / -1',
+    padding: `${tokens.spacingVerticalS} 0`,
+  },
+  radioLabel: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+  },
+  // People picker styles
+  personPickerWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  personPickerInputWrapper: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    padding: '0 12px',
+    borderRadius: tokens.borderRadiusMedium,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    ':focus-within': {
+      border: `2px solid ${tokens.colorBrandStroke1}`,
+      padding: '0 11px',
+    },
+  },
+  personPickerSearchIcon: {
+    color: tokens.colorNeutralForeground3,
+    fontSize: '18px',
+    flexShrink: 0,
+  },
+  personPickerInput: {
+    flex: 1,
+    padding: '8px 0',
+    fontSize: tokens.fontSizeBase300,
+    fontFamily: tokens.fontFamilyBase,
+    border: 'none',
+    backgroundColor: 'transparent',
+    color: tokens.colorNeutralForeground1,
+    outline: 'none',
+    boxSizing: 'border-box' as const,
+  },
+  personPickerResults: {
+    position: 'absolute',
+    top: '100%',
+    left: '0',
+    right: '0',
+    zIndex: 1000,
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusMedium,
+    boxShadow: tokens.shadow16,
+    maxHeight: '240px',
+    overflowY: 'auto' as const,
+    marginTop: '4px',
+  },
+  personPickerItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+    padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+    cursor: 'pointer',
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1Hover,
+    },
+  },
+  personPickerAvatar: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    flexShrink: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  personPickerAvatarFallback: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  personPickerItemInfo: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    minWidth: 0,
+    flex: 1,
+  },
+  personPickerItemName: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  personPickerItemEmail: {
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  personPickerSelected: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    padding: '4px 8px 4px 4px',
+    backgroundColor: tokens.colorNeutralBackground3,
+    borderRadius: '16px',
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+  },
+  personPickerSelectedAvatar: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    flexShrink: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  personPickerSelectedAvatarFallback: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  personPickerSelectedInfo: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+  },
+  personPickerSelectedName: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+    lineHeight: '1.2',
+  },
+  personPickerSelectedEmail: {
+    fontSize: tokens.fontSizeBase100,
+    color: tokens.colorNeutralForeground3,
+    lineHeight: '1.2',
+  },
+  personPickerRemoveBtn: {
+    color: tokens.colorNeutralForeground3,
+    cursor: 'pointer',
+    flexShrink: 0,
+    fontSize: '18px',
+    ':hover': {
+      color: tokens.colorPaletteRedForeground1,
+    },
+  },
+  personPickerNoResults: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: tokens.spacingHorizontalXS,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}`,
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+  },
 });
 
 // Form values interface
@@ -161,36 +350,39 @@ export const defaultFormValues: IClearanceFormValues = {
 };
 
 // Validation schema using Yup
-const validationSchema = Yup.object().shape({
-  // Employee Details
-  name: Yup.string().required('Name is required').min(2, 'Name must be at least 2 characters'),
-  personalEmail: Yup.string()
-    .required('Personal email is required')
-    .email('Please enter a valid email address'),
-  businessUnit: Yup.string().required('Business unit is required'),
-  companyNo: Yup.string(),
-  department: Yup.string().required('Department is required'),
-  mobileNumber: Yup.string()
-    .required('Mobile number is required')
-    .matches(/^[+]?[\d\s-]+$/, 'Please enter a valid phone number'),
-  country: Yup.string(),
-  // Request Details
-  dateOfExit: Yup.date()
-    .required('Date of exit is required')
-    .min(new Date(), 'Date of exit must be in the future'),
-  remarks: Yup.string().max(500, 'Remarks cannot exceed 500 characters'),
-  // Approvers Details
-  lineManagerApprover: Yup.string().required('Line manager approver is required'),
-  staffShopApprover: Yup.string(),
-  saccoApprover: Yup.string(),
-  facilitiesApprover: Yup.string(),
-  clinicApprover: Yup.string(),
-  teApprover: Yup.string(),
-  financeApprover: Yup.string(),
-  securityApprover: Yup.string(),
-  hrBusinessPartnerApprover: Yup.string(),
-  dbsApprover: Yup.string(),
-});
+const createValidationSchema = (isForSelf: boolean): ObjectSchema<Record<string, unknown>> =>
+  Yup.object().shape({
+    // Employee Details
+    name: Yup.string()
+      .required('Employee name is required')
+      .min(2, 'Name must be at least 2 characters'),
+    personalEmail: Yup.string()
+      .required('Personal email is required')
+      .email('Please enter a valid email address'),
+    businessUnit: Yup.string().required('Business unit is required'),
+    companyNo: Yup.string(),
+    department: Yup.string().required('Department is required'),
+    mobileNumber: Yup.string()
+      .required('Mobile number is required')
+      .matches(/^[+]?[\d\s-]+$/, 'Please enter a valid phone number'),
+    country: Yup.string(),
+    // Request Details
+    dateOfExit: Yup.date()
+      .required('Date of exit is required')
+      .min(new Date(), 'Date of exit must be in the future'),
+    remarks: Yup.string().max(500, 'Remarks cannot exceed 500 characters'),
+    // Approvers Details
+    lineManagerApprover: Yup.string().required('Line manager approver is required'),
+    staffShopApprover: Yup.string(),
+    saccoApprover: Yup.string(),
+    facilitiesApprover: Yup.string(),
+    clinicApprover: Yup.string(),
+    teApprover: Yup.string(),
+    financeApprover: Yup.string(),
+    securityApprover: Yup.string(),
+    hrBusinessPartnerApprover: Yup.string(),
+    dbsApprover: Yup.string(),
+  });
 
 export type FormMode = 'create' | 'view';
 
@@ -233,14 +425,14 @@ const SelectField: React.FC<ISelectFieldProps> = ({
   error,
   touched,
 }) => {
-  const styles = useStyles();
+  const fieldStyles = useStyles();
   const showError = touched && error;
 
   return (
-    <div className={styles.selectWrapper}>
-      <label htmlFor={name} className={styles.label}>
+    <div className={fieldStyles.selectWrapper}>
+      <label htmlFor={name} className={fieldStyles.label}>
         {label}
-        {required && <span className={styles.requiredStar}>*</span>}
+        {required && <span className={fieldStyles.requiredStar}>*</span>}
       </label>
       <select
         id={name}
@@ -249,7 +441,7 @@ const SelectField: React.FC<ISelectFieldProps> = ({
         onChange={e => onChange(e.target.value)}
         onBlur={onBlur}
         disabled={readOnly}
-        className={`${styles.select} ${readOnly ? styles.selectReadOnly : ''} ${showError ? styles.selectError : ''}`}
+        className={`${fieldStyles.select} ${readOnly ? fieldStyles.selectReadOnly : ''} ${showError ? fieldStyles.selectError : ''}`}
       >
         <option value="">{placeholder}</option>
         {options.map(opt => (
@@ -258,9 +450,16 @@ const SelectField: React.FC<ISelectFieldProps> = ({
           </option>
         ))}
       </select>
-      {showError && <span className={styles.errorMessage}>{error}</span>}
+      {showError && <span className={fieldStyles.errorMessage}>{error}</span>}
     </div>
   );
+};
+
+// Helper to get initials from a name
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.substring(0, 2).toUpperCase();
 };
 
 export const NewRequestForm: React.FC<INewRequestFormProps> = ({
@@ -277,15 +476,40 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
   const [departments, setDepartments] = React.useState<IDepartment[]>([]);
   const [approvers, setApprovers] = React.useState<IApprover[]>([]);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
-  const [loadError, setLoadError] = React.useState<string | null>(null);
+  const [loadError, setLoadError] = React.useState<string | undefined>(undefined);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [submitSuccess, setSubmitSuccess] = React.useState(false);
 
-  // Fetch dropdown data from SharePoint on mount
+  // Self/other switch state
+  const [isForSelf, setIsForSelf] = React.useState(true);
+
+  // People picker state
+  const [peopleSearchQuery, setPeopleSearchQuery] = React.useState('');
+  const [peopleResults, setPeopleResults] = React.useState<IPersonResult[]>([]);
+  const [isSearchingPeople, setIsSearchingPeople] = React.useState(false);
+  const [showPeopleResults, setShowPeopleResults] = React.useState(false);
+  const [selectedPerson, setSelectedPerson] = React.useState<IPersonResult | undefined>(undefined);
+  const [selectedPersonImageUrl, setSelectedPersonImageUrl] = React.useState('');
+  const searchTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  // Line Manager people picker state
+  const [lineManagerSearchQuery, setLineManagerSearchQuery] = React.useState('');
+  const [lineManagerResults, setLineManagerResults] = React.useState<IPersonResult[]>([]);
+  const [isSearchingLineManager, setIsSearchingLineManager] = React.useState(false);
+  const [showLineManagerResults, setShowLineManagerResults] = React.useState(false);
+  const [selectedLineManager, setSelectedLineManager] = React.useState<IPersonResult | undefined>(
+    undefined
+  );
+  const [selectedLineManagerImageUrl, setSelectedLineManagerImageUrl] = React.useState('');
+  const lineManagerSearchTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
+
+  // Fetch dropdown data on mount
   React.useEffect(() => {
-    const fetchDropdownData = async (): Promise<void> => {
+    const fetchData = async (): Promise<void> => {
       setIsLoadingData(true);
-      setLoadError(null);
+      setLoadError(undefined);
 
       try {
         const [businessUnitsData, departmentsData, approversData] = await Promise.all([
@@ -298,14 +522,14 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
         setDepartments(departmentsData);
         setApprovers(approversData);
       } catch (error) {
-        console.error('Error fetching dropdown data:', error);
+        console.error('Error fetching form data:', error);
         setLoadError('Failed to load form data. Please try again.');
       } finally {
         setIsLoadingData(false);
       }
     };
 
-    fetchDropdownData().catch(() => undefined);
+    fetchData().catch(() => undefined);
   }, []);
 
   // Transform data for dropdown options
@@ -319,12 +543,17 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
     label: dept.Title,
   }));
 
+  // Normalize role text to avoid mismatches from accidental extra spaces/casing
+  const normalizeRoleText = (value: string | undefined): string =>
+    (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
   // Group approvers by role for the dropdowns
   const getApproversByRole = (roleName: string): Array<{ value: string; label: string }> => {
+    const normalizedRoleName = normalizeRoleText(roleName);
     return approvers
-      .filter(approver => approver.Role?.Title === roleName)
+      .filter(approver => normalizeRoleText(approver.Role?.Title) === normalizedRoleName)
       .map(approver => ({
-        value: approver.Title, // Using name as the value to submit
+        value: approver.Title,
         label: `${approver.Title} (${approver.Email})`,
       }));
   };
@@ -338,7 +567,7 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
   // Formik hook
   const formik = useFormik<IClearanceFormValues>({
     initialValues,
-    validationSchema: isViewMode ? undefined : validationSchema,
+    validationSchema: isViewMode ? undefined : createValidationSchema(isForSelf),
     enableReinitialize: true,
     onSubmit: async values => {
       if (!values.businessUnitId || !values.departmentId) {
@@ -347,7 +576,6 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
 
       setIsSubmitting(true);
       try {
-        // Create the request payload matching SharePoint column names
         await createRequest({
           Title: values.name,
           Email: values.personalEmail,
@@ -368,13 +596,12 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Security_x0020_Approver: values.securityApprover,
           HR_x0020_Business_x0020_Partner_: values.hrBusinessPartnerApprover,
           DBS_x0020_Approver: values.dbsApprover,
-          Status: 'Pending', // Initial status for new requests
+          Status: 'Pending',
         });
 
         console.log('Request created successfully');
         setSubmitSuccess(true);
 
-        // Show success message for 2 seconds before closing
         setTimeout(() => {
           onSubmit?.(values);
         }, 2000);
@@ -385,6 +612,100 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
       }
     },
   });
+
+  // When switching request target, clear personal email to avoid implicit prefills.
+  React.useEffect(() => {
+    formik.setFieldValue('personalEmail', '').catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isForSelf]);
+
+  // People picker search handler with debounce
+  const handlePeopleSearch = (query: string): void => {
+    setPeopleSearchQuery(query);
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+    if (query.trim().length < 2) {
+      setPeopleResults([]);
+      setShowPeopleResults(false);
+      return;
+    }
+    setIsSearchingPeople(true);
+    setShowPeopleResults(true);
+    searchTimeoutRef.current = setTimeout(() => {
+      searchPeople(query)
+        .then(results => {
+          setPeopleResults(results);
+          setIsSearchingPeople(false);
+        })
+        .catch(() => {
+          setPeopleResults([]);
+          setIsSearchingPeople(false);
+        });
+    }, 300);
+  };
+
+  // Handle selecting a person from the picker
+  const handlePersonSelect = (person: IPersonResult): void => {
+    setSelectedPerson(person);
+    setSelectedPersonImageUrl(person.imageUrl);
+    formik.setFieldValue('name', person.name).catch(() => undefined);
+    formik.setFieldValue('personalEmail', '').catch(() => undefined);
+    setPeopleSearchQuery('');
+    setPeopleResults([]);
+    setShowPeopleResults(false);
+  };
+
+  // Handle clearing the selected person
+  const handleClearPerson = (): void => {
+    setSelectedPerson(undefined);
+    setSelectedPersonImageUrl('');
+    formik.setFieldValue('name', '').catch(() => undefined);
+    formik.setFieldValue('personalEmail', '').catch(() => undefined);
+    setPeopleSearchQuery('');
+  };
+
+  // Line manager people picker search handler with debounce
+  const handleLineManagerSearch = (query: string): void => {
+    setLineManagerSearchQuery(query);
+    if (lineManagerSearchTimeoutRef.current) {
+      clearTimeout(lineManagerSearchTimeoutRef.current);
+    }
+    if (query.trim().length < 2) {
+      setLineManagerResults([]);
+      setShowLineManagerResults(false);
+      return;
+    }
+    setIsSearchingLineManager(true);
+    setShowLineManagerResults(true);
+    lineManagerSearchTimeoutRef.current = setTimeout(() => {
+      searchPeople(query)
+        .then(results => {
+          setLineManagerResults(results);
+          setIsSearchingLineManager(false);
+        })
+        .catch(() => {
+          setLineManagerResults([]);
+          setIsSearchingLineManager(false);
+        });
+    }, 300);
+  };
+
+  const handleLineManagerSelect = (person: IPersonResult): void => {
+    setSelectedLineManager(person);
+    setSelectedLineManagerImageUrl(person.imageUrl);
+    formik.setFieldValue('lineManagerApprover', person.name).catch(() => undefined);
+    setLineManagerSearchQuery('');
+    setLineManagerResults([]);
+    setShowLineManagerResults(false);
+  };
+
+  const handleClearLineManager = (): void => {
+    setSelectedLineManager(undefined);
+    setSelectedLineManagerImageUrl('');
+    formik.setFieldValue('lineManagerApprover', '').catch(() => undefined);
+    setLineManagerSearchQuery('');
+  };
 
   // Helper to check if field has error and was touched
   const getFieldValidationState = (
@@ -466,30 +787,241 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
     );
   }
 
+  // Render the people picker for "other employee" mode
+  const renderPeoplePicker = (): React.ReactNode => {
+    if (selectedPerson) {
+      return (
+        <div className={styles.personPickerSelected}>
+          {selectedPersonImageUrl ? (
+            <img
+              src={selectedPersonImageUrl}
+              alt={selectedPerson.name}
+              className={styles.personPickerSelectedAvatar}
+            />
+          ) : (
+            <div className={styles.personPickerSelectedAvatarFallback}>
+              {getInitials(selectedPerson.name)}
+            </div>
+          )}
+          <div className={styles.personPickerSelectedInfo}>
+            <span className={styles.personPickerSelectedName}>{selectedPerson.name}</span>
+            <span className={styles.personPickerSelectedEmail}>{selectedPerson.email}</span>
+          </div>
+          <DismissCircleRegular
+            className={styles.personPickerRemoveBtn}
+            onClick={handleClearPerson}
+            role="button"
+            tabIndex={0}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.personPickerWrapper}>
+        <div className={styles.personPickerInputWrapper}>
+          <SearchRegular className={styles.personPickerSearchIcon} />
+          <input
+            className={styles.personPickerInput}
+            type="text"
+            value={peopleSearchQuery}
+            onChange={e => handlePeopleSearch(e.target.value)}
+            onFocus={() => {
+              if (peopleResults.length > 0) setShowPeopleResults(true);
+            }}
+            onBlur={() => {
+              setTimeout(() => setShowPeopleResults(false), 200);
+            }}
+            placeholder="Search for an employee by name or email..."
+          />
+          {isSearchingPeople && <Spinner size="tiny" />}
+        </div>
+        {showPeopleResults && (
+          <div className={styles.personPickerResults}>
+            {peopleResults.length === 0 ? (
+              <div className={styles.personPickerNoResults}>
+                {isSearchingPeople
+                  ? 'Searching...'
+                  : peopleSearchQuery.length >= 2
+                    ? 'No people found'
+                    : 'Type at least 2 characters to search'}
+              </div>
+            ) : (
+              peopleResults.map((person, idx) => (
+                <div
+                  key={`${person.email}-${idx}`}
+                  className={styles.personPickerItem}
+                  onClick={() => handlePersonSelect(person)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => e.key === 'Enter' && handlePersonSelect(person)}
+                >
+                  {person.imageUrl ? (
+                    <img
+                      src={person.imageUrl}
+                      alt={person.name}
+                      className={styles.personPickerAvatar}
+                    />
+                  ) : (
+                    <div className={styles.personPickerAvatarFallback}>
+                      {getInitials(person.name)}
+                    </div>
+                  )}
+                  <div className={styles.personPickerItemInfo}>
+                    <span className={styles.personPickerItemName}>{person.name}</span>
+                    <span className={styles.personPickerItemEmail}>{person.email}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
+  const renderLineManagerPeoplePicker = (): React.ReactNode => {
+    if (selectedLineManager) {
+      return (
+        <div className={styles.personPickerSelected}>
+          {selectedLineManagerImageUrl ? (
+            <img
+              src={selectedLineManagerImageUrl}
+              alt={selectedLineManager.name}
+              className={styles.personPickerSelectedAvatar}
+            />
+          ) : (
+            <div className={styles.personPickerSelectedAvatarFallback}>
+              {getInitials(selectedLineManager.name)}
+            </div>
+          )}
+          <div className={styles.personPickerSelectedInfo}>
+            <span className={styles.personPickerSelectedName}>{selectedLineManager.name}</span>
+            <span className={styles.personPickerSelectedEmail}>{selectedLineManager.email}</span>
+          </div>
+          <DismissCircleRegular
+            className={styles.personPickerRemoveBtn}
+            onClick={handleClearLineManager}
+            role="button"
+            tabIndex={0}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.personPickerWrapper}>
+        <div className={styles.personPickerInputWrapper}>
+          <SearchRegular className={styles.personPickerSearchIcon} />
+          <input
+            className={styles.personPickerInput}
+            type="text"
+            value={lineManagerSearchQuery}
+            onChange={e => handleLineManagerSearch(e.target.value)}
+            onFocus={() => {
+              if (lineManagerResults.length > 0) setShowLineManagerResults(true);
+            }}
+            onBlur={() => {
+              setTimeout(() => setShowLineManagerResults(false), 200);
+            }}
+            placeholder="Search line manager by name or email..."
+          />
+          {isSearchingLineManager && <Spinner size="tiny" />}
+        </div>
+        {showLineManagerResults && (
+          <div className={styles.personPickerResults}>
+            {lineManagerResults.length === 0 ? (
+              <div className={styles.personPickerNoResults}>
+                {isSearchingLineManager
+                  ? 'Searching...'
+                  : lineManagerSearchQuery.length >= 2
+                    ? 'No people found'
+                    : 'Type at least 2 characters to search'}
+              </div>
+            ) : (
+              lineManagerResults.map((person, idx) => (
+                <div
+                  key={`${person.email}-${idx}`}
+                  className={styles.personPickerItem}
+                  onClick={() => handleLineManagerSelect(person)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => e.key === 'Enter' && handleLineManagerSelect(person)}
+                >
+                  {person.imageUrl ? (
+                    <img
+                      src={person.imageUrl}
+                      alt={person.name}
+                      className={styles.personPickerAvatar}
+                    />
+                  ) : (
+                    <div className={styles.personPickerAvatarFallback}>
+                      {getInitials(person.name)}
+                    </div>
+                  )}
+                  <div className={styles.personPickerItemInfo}>
+                    <span className={styles.personPickerItemName}>{person.name}</span>
+                    <span className={styles.personPickerItemEmail}>{person.email}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    );
+  };
+
   return (
     <form className={styles.form} onSubmit={formik.handleSubmit}>
       {/* Employee Details Section */}
       <div className={styles.section}>
         <Text className={styles.sectionTitle}>Employee Details</Text>
         <div className={styles.formGrid}>
-          <Field
-            label="Name"
-            required={!isViewMode}
-            validationState={getFieldValidationState('name')}
-            validationMessage={getFieldError('name')}
-          >
-            <Input
-              id="name"
-              name="name"
-              placeholder="Enter a name or email address..."
-              value={formik.values.name}
-              onChange={(e, data) => formik.setFieldValue('name', data.value)}
-              onBlur={formik.handleBlur}
-              readOnly={isViewMode}
-              className={isViewMode ? styles.readOnlyField : undefined}
-            />
-          </Field>
+          {/* Employee Name - Always a People Picker in create mode */}
+          {!isViewMode ? (
+            <Field
+              label="Employee"
+              required
+              validationState={!formik.values.name ? 'none' : 'success'}
+              validationMessage={
+                formik.touched.name && formik.errors.name ? formik.errors.name : undefined
+              }
+            >
+              {renderPeoplePicker()}
+            </Field>
+          ) : (
+            <Field
+              label="Name"
+              validationState={getFieldValidationState('name')}
+              validationMessage={getFieldError('name')}
+            >
+              <Input
+                id="name"
+                name="name"
+                value={formik.values.name}
+                readOnly
+                className={styles.readOnlyField}
+              />
+            </Field>
+          )}
 
+          {/* Self / Other Employee selection - only in create mode */}
+          {!isViewMode && (
+            <div className={styles.radioRow}>
+              <Text className={styles.radioLabel}>Who is this request for?</Text>
+              <RadioGroup
+                layout="horizontal"
+                value={isForSelf ? 'self' : 'other'}
+                onChange={(_e, data) => setIsForSelf(data.value === 'self')}
+              >
+                <Radio value="self" label="Myself" />
+                <Radio value="other" label="Another employee" />
+              </RadioGroup>
+            </div>
+          )}
+
+          {/* Personal Email - always visible */}
           <Field
             label="Personal Email Address"
             required={!isViewMode}
@@ -502,7 +1034,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               type="email"
               placeholder="Enter personal email address"
               value={formik.values.personalEmail}
-              onChange={(e, data) => formik.setFieldValue('personalEmail', data.value)}
+              onChange={(_e, data) =>
+                formik.setFieldValue('personalEmail', data.value).catch(() => undefined)
+              }
               onBlur={formik.handleBlur}
               readOnly={isViewMode}
               className={isViewMode ? styles.readOnlyField : undefined}
@@ -533,7 +1067,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               name="companyNo"
               placeholder="Enter company number"
               value={formik.values.companyNo}
-              onChange={(e, data) => formik.setFieldValue('companyNo', data.value)}
+              onChange={(_e, data) =>
+                formik.setFieldValue('companyNo', data.value).catch(() => undefined)
+              }
               onBlur={formik.handleBlur}
               readOnly={isViewMode}
               className={isViewMode ? styles.readOnlyField : undefined}
@@ -570,7 +1106,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               type="tel"
               placeholder="Enter mobile number"
               value={formik.values.mobileNumber}
-              onChange={(e, data) => formik.setFieldValue('mobileNumber', data.value)}
+              onChange={(_e, data) =>
+                formik.setFieldValue('mobileNumber', data.value).catch(() => undefined)
+              }
               onBlur={formik.handleBlur}
               readOnly={isViewMode}
               className={isViewMode ? styles.readOnlyField : undefined}
@@ -606,7 +1144,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               name="dateOfExit"
               type="date"
               value={formik.values.dateOfExit}
-              onChange={(e, data) => formik.setFieldValue('dateOfExit', data.value)}
+              onChange={(_e, data) =>
+                formik.setFieldValue('dateOfExit', data.value).catch(() => undefined)
+              }
               onBlur={formik.handleBlur}
               readOnly={isViewMode}
               className={isViewMode ? styles.readOnlyField : undefined}
@@ -623,7 +1163,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               name="remarks"
               placeholder="Enter any additional remarks..."
               value={formik.values.remarks}
-              onChange={(e, data) => formik.setFieldValue('remarks', data.value)}
+              onChange={(_e, data) =>
+                formik.setFieldValue('remarks', data.value).catch(() => undefined)
+              }
               onBlur={formik.handleBlur}
               rows={4}
               resize="vertical"
@@ -646,16 +1188,17 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
             validationState={getFieldValidationState('lineManagerApprover')}
             validationMessage={getFieldError('lineManagerApprover')}
           >
-            <Input
-              id="lineManagerApprover"
-              name="lineManagerApprover"
-              placeholder="Enter a name or email address..."
-              value={formik.values.lineManagerApprover}
-              onChange={(e, data) => formik.setFieldValue('lineManagerApprover', data.value)}
-              onBlur={formik.handleBlur}
-              readOnly={isViewMode}
-              className={isViewMode ? styles.readOnlyField : undefined}
-            />
+            {isViewMode ? (
+              <Input
+                id="lineManagerApprover"
+                name="lineManagerApprover"
+                value={formik.values.lineManagerApprover}
+                readOnly
+                className={styles.readOnlyField}
+              />
+            ) : (
+              renderLineManagerPeoplePicker()
+            )}
           </Field>
 
           <SelectField
@@ -770,7 +1313,15 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
             <Button
               appearance="secondary"
               type="button"
-              onClick={() => formik.resetForm()}
+              onClick={() => {
+                formik.resetForm();
+                setSelectedPerson(undefined);
+                setSelectedPersonImageUrl('');
+                setPeopleSearchQuery('');
+                setSelectedLineManager(undefined);
+                setSelectedLineManagerImageUrl('');
+                setLineManagerSearchQuery('');
+              }}
               icon={<DismissRegular />}
               disabled={isSubmitting}
             >

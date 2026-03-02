@@ -15,7 +15,10 @@ import {
   MessageBar,
   MessageBarBody,
   MessageBarTitle,
+  Tab,
+  TabList,
 } from '@fluentui/react-components';
+import type { SelectTabEvent, SelectTabData } from '@fluentui/react-components';
 import {
   OrganizationRegular,
   BuildingRegular,
@@ -28,31 +31,38 @@ import {
   EyeRegular,
   ChevronLeftRegular,
   ChevronRightRegular,
+  SearchRegular,
+  DismissCircleRegular,
 } from '@fluentui/react-icons';
 
 import * as React from 'react';
 
 import {
+  searchPeople,
   getBusinessUnits,
   createBusinessUnit,
   updateBusinessUnit,
   deleteBusinessUnit,
-  IBusinessUnit,
+  getApproverRolesByType,
+  createApproverRole,
+  updateApproverRole,
+  deleteApproverRole,
   getDepartments,
   createDepartment,
   updateDepartment,
   deleteDepartment,
-  IDepartment,
-  getApproverRoles,
-  createApproverRole,
-  updateApproverRole,
-  deleteApproverRole,
-  IApproverRole,
   getApprovers,
   createApprover,
   updateApprover,
   deleteApprover,
+} from '../../services';
+import type {
+  IPersonResult,
+  IBusinessUnit,
+  IDepartment,
+  IApproverRole,
   IApprover,
+  RoleType,
 } from '../../services';
 import { Panel } from '../common';
 
@@ -128,6 +138,11 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase500,
     fontWeight: tokens.fontWeightSemibold,
     color: tokens.colorNeutralForeground1,
+  },
+  subTabList: {
+    display: 'flex',
+    justifyContent: 'center',
+    marginBottom: tokens.spacingVerticalL,
   },
   tableToolbar: {
     display: 'flex',
@@ -233,15 +248,190 @@ const useStyles = makeStyles({
     fontSize: tokens.fontSizeBase300,
     color: tokens.colorNeutralForeground1,
   },
+  // Person picker styles
+  personPickerWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  personPickerInputWrapper: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    padding: '0 12px',
+    borderRadius: tokens.borderRadiusMedium,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    ':focus-within': {
+      border: `2px solid ${tokens.colorBrandStroke1}`,
+      padding: '0 11px',
+    },
+  },
+  personPickerSearchIcon: {
+    color: tokens.colorNeutralForeground3,
+    fontSize: '18px',
+    flexShrink: 0,
+  },
+  personPickerInput: {
+    flex: 1,
+    padding: '8px 0',
+    fontSize: tokens.fontSizeBase300,
+    fontFamily: tokens.fontFamilyBase,
+    border: 'none',
+    backgroundColor: 'transparent',
+    color: tokens.colorNeutralForeground1,
+    outline: 'none',
+    boxSizing: 'border-box' as const,
+  },
+  personPickerResults: {
+    position: 'absolute',
+    top: '100%',
+    left: '0',
+    right: '0',
+    zIndex: 1000,
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusMedium,
+    boxShadow: tokens.shadow16,
+    maxHeight: '240px',
+    overflowY: 'auto' as const,
+    marginTop: '4px',
+  },
+  personPickerItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+    padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+    cursor: 'pointer',
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1Hover,
+    },
+  },
+  personPickerAvatar: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    flexShrink: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  personPickerAvatarFallback: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  personPickerItemInfo: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    minWidth: 0,
+    flex: 1,
+  },
+  personPickerItemName: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  personPickerItemEmail: {
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  personPickerSelected: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    padding: '4px 8px 4px 4px',
+    backgroundColor: tokens.colorNeutralBackground3,
+    borderRadius: '16px',
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+  },
+  personPickerSelectedAvatar: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    flexShrink: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  personPickerSelectedAvatarFallback: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  personPickerSelectedInfo: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+  },
+  personPickerSelectedName: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+    lineHeight: '1.2',
+  },
+  personPickerSelectedEmail: {
+    fontSize: tokens.fontSizeBase100,
+    color: tokens.colorNeutralForeground3,
+    lineHeight: '1.2',
+  },
+  personPickerRemoveBtn: {
+    color: tokens.colorNeutralForeground3,
+    cursor: 'pointer',
+    flexShrink: 0,
+    fontSize: '18px',
+    ':hover': {
+      color: tokens.colorPaletteRedForeground1,
+    },
+  },
+  personPickerNoResults: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: tokens.spacingHorizontalXS,
+    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}`,
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+  },
 });
 
 // Types
-export type SettingCategory = 'businessUnits' | 'departments' | 'approvers' | 'approverRoles';
+export type SettingCategory = 'businessUnits' | 'departments' | 'approvers' | 'userRoles';
+type UserRolesSubTab = 'managerialRoles' | 'approverRoles';
+type ApproversSubTab = 'managers' | 'approvers';
+
+// Get initials from a name (e.g. "John Doe" => "JD")
+const getInitials = (name: string): string => {
+  if (!name) return '?';
+  const parts = name.trim().split(/\s+/);
+  if (parts.length === 1) return parts[0].charAt(0).toUpperCase();
+  return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
+};
 
 interface ISettingItem {
   id: number;
   name: string;
   email?: string;
+  imageUrl?: string;
   description?: string;
   role?: string;
   roleId?: number; // For lookup columns
@@ -272,25 +462,27 @@ const settingCards: ISettingCardConfig[] = [
     icon: <BuildingRegular />,
   },
   {
-    key: 'approvers',
-    title: 'Approvers',
-    description: 'Manage all approvers and their roles from one place',
-    icon: <PeopleTeamRegular />,
+    key: 'userRoles',
+    title: 'User Roles',
+    description: 'Manage managerial and approver roles',
+    icon: <PersonTagRegular />,
   },
   {
-    key: 'approverRoles',
-    title: 'Approver Roles',
-    description: 'Manage standard approver roles for the approval process',
-    icon: <PersonTagRegular />,
+    key: 'approvers',
+    title: 'Approvers',
+    description: 'Manage managers and approvers from one place',
+    icon: <PeopleTeamRegular />,
   },
 ];
 
-// Table column configs
-const tableColumns: Record<SettingCategory, string[]> = {
+// Table column configs per effective view
+const tableColumnsMap: Record<string, string[]> = {
   businessUnits: ['Name', 'Description', 'Actions'],
   departments: ['Name', 'Description', 'Actions'],
-  approvers: ['Name', 'Email', 'Role', 'Actions'],
+  managerialRoles: ['Name', 'Description', 'Actions'],
   approverRoles: ['Name', 'Description', 'Actions'],
+  managers: ['Name', 'Email', 'Role', 'Actions'],
+  approvers: ['Name', 'Email', 'Role', 'Actions'],
 };
 
 export const SettingsPage: React.FC = () => {
@@ -312,20 +504,38 @@ export const SettingsPage: React.FC = () => {
   // Form state
   const [formData, setFormData] = React.useState<Partial<ISettingItem>>({});
 
+  // Sub-tab state
+  const [userRolesSubTab, setUserRolesSubTab] = React.useState<UserRolesSubTab>('managerialRoles');
+  const [approversSubTab, setApproversSubTab] = React.useState<ApproversSubTab>('managers');
+
   // Approver roles for dropdown (used when adding/editing Approvers)
   const [approverRolesOptions, setApproverRolesOptions] = React.useState<IApproverRole[]>([]);
 
+  // Person picker state
+  const [peopleSearchQuery, setPeopleSearchQuery] = React.useState('');
+  const [peopleResults, setPeopleResults] = React.useState<IPersonResult[]>([]);
+  const [isSearchingPeople, setIsSearchingPeople] = React.useState(false);
+  const [showPeopleResults, setShowPeopleResults] = React.useState(false);
+  const searchTimeoutRef = React.useRef<ReturnType<typeof setTimeout>>();
+
+  // Determine the effective sub-category for data operations
+  const effectiveSubCategory = React.useMemo((): string => {
+    if (selectedCategory === 'userRoles') return userRolesSubTab;
+    if (selectedCategory === 'approvers') return approversSubTab;
+    return selectedCategory || '';
+  }, [selectedCategory, userRolesSubTab, approversSubTab]);
+
   // Get current category config
   const currentCategoryConfig = settingCards.find(c => c.key === selectedCategory);
-  const currentColumns = selectedCategory ? tableColumns[selectedCategory] : [];
+  const currentColumns = tableColumnsMap[effectiveSubCategory] || [];
 
-  // Fetch data based on selected category
+  // Fetch data based on effective sub-category
   const fetchData = React.useCallback(async (): Promise<void> => {
     setIsLoading(true);
     setError(null);
 
     try {
-      switch (selectedCategory) {
+      switch (effectiveSubCategory) {
         case 'businessUnits': {
           const businessUnits = await getBusinessUnits();
           setData(
@@ -348,8 +558,19 @@ export const SettingsPage: React.FC = () => {
           );
           break;
         }
+        case 'managerialRoles': {
+          const managerialRoles = await getApproverRolesByType('Managerial');
+          setData(
+            managerialRoles.map((role: IApproverRole) => ({
+              id: role.Id,
+              name: role.Title,
+              description: role.Description,
+            }))
+          );
+          break;
+        }
         case 'approverRoles': {
-          const approverRoles = await getApproverRoles();
+          const approverRoles = await getApproverRolesByType('Approver');
           setData(
             approverRoles.map((role: IApproverRole) => ({
               id: role.Id,
@@ -359,16 +580,43 @@ export const SettingsPage: React.FC = () => {
           );
           break;
         }
-        case 'approvers': {
-          const approvers = await getApprovers();
+        case 'managers': {
+          // Fetch all managerial role IDs, then filter approvers by those roles
+          const [managerRoles, allApprovers] = await Promise.all([
+            getApproverRolesByType('Managerial'),
+            getApprovers(),
+          ]);
+          const managerRoleIds = new Set(managerRoles.map(r => r.Id));
           setData(
-            approvers.map((approver: IApprover) => ({
-              id: approver.Id,
-              name: approver.Title,
-              email: approver.Email,
-              role: approver.Role?.Title || '',
-              roleId: approver.RoleId,
-            }))
+            allApprovers
+              .filter((approver: IApprover) => managerRoleIds.has(approver.RoleId))
+              .map((approver: IApprover) => ({
+                id: approver.Id,
+                name: approver.Title,
+                email: approver.Email,
+                role: approver.Role?.Title || '',
+                roleId: approver.RoleId,
+              }))
+          );
+          break;
+        }
+        case 'approvers': {
+          // Fetch all approver role IDs, then filter approvers by those roles
+          const [approverOnlyRoles, allApps] = await Promise.all([
+            getApproverRolesByType('Approver'),
+            getApprovers(),
+          ]);
+          const approverRoleIds = new Set(approverOnlyRoles.map(r => r.Id));
+          setData(
+            allApps
+              .filter((approver: IApprover) => approverRoleIds.has(approver.RoleId))
+              .map((approver: IApprover) => ({
+                id: approver.Id,
+                name: approver.Title,
+                email: approver.Email,
+                role: approver.Role?.Title || '',
+                roleId: approver.RoleId,
+              }))
           );
           break;
         }
@@ -381,14 +629,14 @@ export const SettingsPage: React.FC = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [selectedCategory]);
+  }, [effectiveSubCategory]);
 
-  // Fetch data when category changes
+  // Fetch data when category or sub-tab changes
   React.useEffect(() => {
     if (selectedCategory && viewMode === 'table') {
       fetchData().catch(() => undefined);
     }
-  }, [selectedCategory, viewMode, fetchData]);
+  }, [selectedCategory, viewMode, fetchData, effectiveSubCategory]);
 
   // Clear messages after 5 seconds
   React.useEffect(() => {
@@ -398,24 +646,78 @@ export const SettingsPage: React.FC = () => {
     }
   }, [successMessage]);
 
-  // Fetch approver roles when opening Approvers form
+  // Fetch roles for dropdown when opening Managers/Approvers form
   React.useEffect(() => {
-    const fetchApproverRolesForDropdown = async (): Promise<void> => {
+    const fetchRolesForDropdown = async (): Promise<void> => {
       try {
-        const roles = await getApproverRoles();
+        // Show only roles matching the sub-tab type
+        const roleType: RoleType = effectiveSubCategory === 'managers' ? 'Managerial' : 'Approver';
+        const roles = await getApproverRolesByType(roleType);
         setApproverRolesOptions(roles);
       } catch (err) {
-        console.error('Error fetching approver roles for dropdown:', err);
+        console.error('Error fetching roles for dropdown:', err);
       }
     };
 
     if (
-      selectedCategory === 'approvers' &&
+      (effectiveSubCategory === 'approvers' || effectiveSubCategory === 'managers') &&
       (formMode === 'add' || formMode === 'edit' || formMode === 'view')
     ) {
-      fetchApproverRolesForDropdown().catch(() => undefined);
+      fetchRolesForDropdown().catch(() => undefined);
     }
-  }, [selectedCategory, formMode]);
+  }, [effectiveSubCategory, formMode]);
+
+  // People search handler with debounce
+  const handlePeopleSearch = React.useCallback((query: string): void => {
+    setPeopleSearchQuery(query);
+
+    if (searchTimeoutRef.current) {
+      clearTimeout(searchTimeoutRef.current);
+    }
+
+    if (query.trim().length < 2) {
+      setPeopleResults([]);
+      setShowPeopleResults(false);
+      return;
+    }
+
+    setIsSearchingPeople(true);
+    setShowPeopleResults(true);
+
+    searchTimeoutRef.current = setTimeout(() => {
+      searchPeople(query)
+        .then(results => {
+          setPeopleResults(results);
+          setIsSearchingPeople(false);
+        })
+        .catch(() => {
+          setPeopleResults([]);
+          setIsSearchingPeople(false);
+        });
+    }, 400);
+  }, []);
+
+  const handlePersonSelect = React.useCallback((person: IPersonResult): void => {
+    setFormData(prev => ({
+      ...prev,
+      name: person.name,
+      email: person.email,
+      imageUrl: person.imageUrl,
+    }));
+    setPeopleSearchQuery('');
+    setPeopleResults([]);
+    setShowPeopleResults(false);
+  }, []);
+
+  const handleClearPerson = React.useCallback((): void => {
+    setFormData(prev => ({
+      ...prev,
+      name: '',
+      email: '',
+    }));
+    setPeopleSearchQuery('');
+    setPeopleResults([]);
+  }, []);
 
   // Handlers
   const handleCardClick = (category: SettingCategory): void => {
@@ -443,6 +745,9 @@ export const SettingsPage: React.FC = () => {
     setFormMode('closed');
     setSelectedItem(null);
     setFormData({});
+    setPeopleSearchQuery('');
+    setPeopleResults([]);
+    setShowPeopleResults(false);
   };
 
   // eslint-disable-next-line @typescript-eslint/no-unused-vars
@@ -467,16 +772,18 @@ export const SettingsPage: React.FC = () => {
     setError(null);
 
     try {
-      switch (selectedCategory) {
+      switch (effectiveSubCategory) {
         case 'businessUnits':
           await deleteBusinessUnit(item.id);
           break;
         case 'departments':
           await deleteDepartment(item.id);
           break;
+        case 'managerialRoles':
         case 'approverRoles':
           await deleteApproverRole(item.id);
           break;
+        case 'managers':
         case 'approvers':
           await deleteApprover(item.id);
           break;
@@ -498,23 +805,32 @@ export const SettingsPage: React.FC = () => {
   };
 
   const handleFormSubmit = async (): Promise<void> => {
-    if (!selectedCategory || !formData.name) return;
+    if (!selectedCategory) return;
+    const isPeoplePicker =
+      effectiveSubCategory === 'approvers' || effectiveSubCategory === 'managers';
+    // For people-based categories, validate name and email from people picker
+    if (isPeoplePicker && (!formData.name || !formData.email)) {
+      setError('Please select a person using the people picker.');
+      return;
+    }
+    // For other categories, validate name
+    if (!isPeoplePicker && !formData.name) return;
 
     setIsSubmitting(true);
     setError(null);
 
     try {
-      switch (selectedCategory) {
+      switch (effectiveSubCategory) {
         case 'businessUnits':
           if (formMode === 'add') {
             await createBusinessUnit({
-              Title: formData.name,
+              Title: formData.name || '',
               Description: formData.description || '',
             });
             setSuccessMessage('Business Unit created successfully.');
           } else if (formMode === 'edit' && selectedItem) {
             await updateBusinessUnit(selectedItem.id, {
-              Title: formData.name,
+              Title: formData.name || '',
               Description: formData.description || '',
             });
             setSuccessMessage('Business Unit updated successfully.');
@@ -523,33 +839,51 @@ export const SettingsPage: React.FC = () => {
         case 'departments':
           if (formMode === 'add') {
             await createDepartment({
-              Title: formData.name,
+              Title: formData.name || '',
               Description: formData.description || '',
             });
             setSuccessMessage('Department created successfully.');
           } else if (formMode === 'edit' && selectedItem) {
             await updateDepartment(selectedItem.id, {
-              Title: formData.name,
+              Title: formData.name || '',
               Description: formData.description || '',
             });
             setSuccessMessage('Department updated successfully.');
           }
           break;
+        case 'managerialRoles':
+          if (formMode === 'add') {
+            await createApproverRole({
+              Title: formData.name || '',
+              Description: formData.description || '',
+              RoleType: 'Managerial',
+            });
+            setSuccessMessage('Managerial role created successfully.');
+          } else if (formMode === 'edit' && selectedItem) {
+            await updateApproverRole(selectedItem.id, {
+              Title: formData.name || '',
+              Description: formData.description || '',
+            });
+            setSuccessMessage('Managerial role updated successfully.');
+          }
+          break;
         case 'approverRoles':
           if (formMode === 'add') {
             await createApproverRole({
-              Title: formData.name,
+              Title: formData.name || '',
               Description: formData.description || '',
+              RoleType: 'Approver',
             });
-            setSuccessMessage('Approver Role created successfully.');
+            setSuccessMessage('Approver role created successfully.');
           } else if (formMode === 'edit' && selectedItem) {
             await updateApproverRole(selectedItem.id, {
-              Title: formData.name,
+              Title: formData.name || '',
               Description: formData.description || '',
             });
-            setSuccessMessage('Approver Role updated successfully.');
+            setSuccessMessage('Approver role updated successfully.');
           }
           break;
+        case 'managers':
         case 'approvers':
           if (formMode === 'add') {
             if (!formData.roleId) {
@@ -558,18 +892,22 @@ export const SettingsPage: React.FC = () => {
               return;
             }
             await createApprover({
-              Title: formData.name,
+              Title: formData.name || '',
               Email: formData.email || '',
-              RoleId: formData.roleId, // Submit the lookup ID
+              RoleId: formData.roleId,
             });
-            setSuccessMessage('Approver created successfully.');
+            setSuccessMessage(
+              `${effectiveSubCategory === 'managers' ? 'Manager' : 'Approver'} created successfully.`
+            );
           } else if (formMode === 'edit' && selectedItem) {
             await updateApprover(selectedItem.id, {
-              Title: formData.name,
+              Title: formData.name || '',
               Email: formData.email || '',
-              RoleId: formData.roleId, // Submit the lookup ID
+              RoleId: formData.roleId,
             });
-            setSuccessMessage('Approver updated successfully.');
+            setSuccessMessage(
+              `${effectiveSubCategory === 'managers' ? 'Manager' : 'Approver'} updated successfully.`
+            );
           }
           break;
         default:
@@ -588,8 +926,14 @@ export const SettingsPage: React.FC = () => {
 
   // Get form title
   const getFormTitle = (): string => {
-    const categoryName = currentCategoryConfig?.title || 'Item';
-    const singularName = categoryName.endsWith('s') ? categoryName.slice(0, -1) : categoryName;
+    const subNames: Record<string, string> = {
+      managerialRoles: 'Managerial Role',
+      approverRoles: 'Approver Role',
+      managers: 'Manager',
+      approvers: 'Approver',
+    };
+    const name = subNames[effectiveSubCategory] || currentCategoryConfig?.title || 'Item';
+    const singularName = name.endsWith('s') ? name.slice(0, -1) : name;
     switch (formMode) {
       case 'add':
         return `Add ${singularName}`;
@@ -627,6 +971,19 @@ export const SettingsPage: React.FC = () => {
     </>
   );
 
+  // Sub-tab change handlers
+  const handleUserRolesTabChange = (_e: SelectTabEvent, data: SelectTabData): void => {
+    setUserRolesSubTab(data.value as UserRolesSubTab);
+    setFormMode('closed');
+    setFormData({});
+  };
+
+  const handleApproversTabChange = (_e: SelectTabEvent, data: SelectTabData): void => {
+    setApproversSubTab(data.value as ApproversSubTab);
+    setFormMode('closed');
+    setFormData({});
+  };
+
   // Render table view
   const renderTableView = (): React.ReactNode => (
     <>
@@ -641,6 +998,26 @@ export const SettingsPage: React.FC = () => {
         </Button>
         <Text className={styles.tableViewTitle}>Manage {currentCategoryConfig?.title}</Text>
       </div>
+
+      {/* Sub-tabs for User Roles */}
+      {selectedCategory === 'userRoles' && (
+        <div className={styles.subTabList}>
+          <TabList selectedValue={userRolesSubTab} onTabSelect={handleUserRolesTabChange}>
+            <Tab value="managerialRoles">Admin Roles</Tab>
+            <Tab value="approverRoles">Approver Roles</Tab>
+          </TabList>
+        </div>
+      )}
+
+      {/* Sub-tabs for Approvers */}
+      {selectedCategory === 'approvers' && (
+        <div className={styles.subTabList}>
+          <TabList selectedValue={approversSubTab} onTabSelect={handleApproversTabChange}>
+            <Tab value="managers">Managers</Tab>
+            <Tab value="approvers">Approvers</Tab>
+          </TabList>
+        </div>
+      )}
 
       {/* Success Message */}
       {successMessage && (
@@ -694,7 +1071,7 @@ export const SettingsPage: React.FC = () => {
                 {data.map(item => (
                   <TableRow key={item.id} className={styles.tableRow}>
                     <TableCell className={styles.tableCell}>{item.name}</TableCell>
-                    {selectedCategory === 'approvers' ? (
+                    {effectiveSubCategory === 'approvers' || effectiveSubCategory === 'managers' ? (
                       <>
                         <TableCell className={styles.tableCell}>{item.email || '-'}</TableCell>
                         <TableCell className={styles.tableCell}>{item.role || '-'}</TableCell>
@@ -752,28 +1129,111 @@ export const SettingsPage: React.FC = () => {
   const renderForm = (): React.ReactNode => {
     const isViewMode = formMode === 'view';
 
+    const isPeopleCategory =
+      effectiveSubCategory === 'approvers' || effectiveSubCategory === 'managers';
+
     return (
       <div className={styles.form}>
-        <Field label="Name" required={!isViewMode}>
-          <Input
-            value={formData.name || ''}
-            onChange={(e, d) => setFormData(prev => ({ ...prev, name: d.value }))}
-            placeholder="Enter name"
-            readOnly={isViewMode}
-          />
-        </Field>
-
-        {selectedCategory === 'approvers' ? (
+        {isPeopleCategory ? (
           <>
-            <Field label="Email" required={!isViewMode}>
-              <Input
-                type="email"
-                value={formData.email || ''}
-                onChange={(e, d) => setFormData(prev => ({ ...prev, email: d.value }))}
-                placeholder="Enter email address"
-                readOnly={isViewMode}
-              />
-            </Field>
+            {isViewMode ? (
+              <>
+                <Field label="Name">
+                  <Input value={formData.name || ''} readOnly />
+                </Field>
+                <Field label="Email">
+                  <Input value={formData.email || ''} readOnly />
+                </Field>
+              </>
+            ) : (
+              <Field label="Select Person" required>
+                {formData.name && formData.email ? (
+                  <div className={styles.personPickerSelected}>
+                    {formData.imageUrl ? (
+                      <img
+                        src={formData.imageUrl}
+                        alt={formData.name}
+                        className={styles.personPickerSelectedAvatar}
+                      />
+                    ) : (
+                      <div className={styles.personPickerSelectedAvatarFallback}>
+                        {getInitials(formData.name)}
+                      </div>
+                    )}
+                    <div className={styles.personPickerSelectedInfo}>
+                      <span className={styles.personPickerSelectedName}>{formData.name}</span>
+                      <span className={styles.personPickerSelectedEmail}>{formData.email}</span>
+                    </div>
+                    <DismissCircleRegular
+                      className={styles.personPickerRemoveBtn}
+                      onClick={handleClearPerson}
+                      role="button"
+                      tabIndex={0}
+                    />
+                  </div>
+                ) : (
+                  <div className={styles.personPickerWrapper}>
+                    <div className={styles.personPickerInputWrapper}>
+                      <SearchRegular className={styles.personPickerSearchIcon} />
+                      <input
+                        className={styles.personPickerInput}
+                        type="text"
+                        value={peopleSearchQuery}
+                        onChange={e => handlePeopleSearch(e.target.value)}
+                        onFocus={() => {
+                          if (peopleResults.length > 0) setShowPeopleResults(true);
+                        }}
+                        onBlur={() => {
+                          setTimeout(() => setShowPeopleResults(false), 200);
+                        }}
+                        placeholder="Search by name or email..."
+                      />
+                      {isSearchingPeople && <Spinner size="tiny" />}
+                    </div>
+                    {showPeopleResults && (
+                      <div className={styles.personPickerResults}>
+                        {peopleResults.length === 0 ? (
+                          <div className={styles.personPickerNoResults}>
+                            {isSearchingPeople
+                              ? 'Searching...'
+                              : peopleSearchQuery.length >= 2
+                                ? 'No people found'
+                                : 'Type at least 2 characters to search'}
+                          </div>
+                        ) : (
+                          peopleResults.map((person, idx) => (
+                            <div
+                              key={`${person.email}-${idx}`}
+                              className={styles.personPickerItem}
+                              onClick={() => handlePersonSelect(person)}
+                              role="button"
+                              tabIndex={0}
+                              onKeyDown={e => e.key === 'Enter' && handlePersonSelect(person)}
+                            >
+                              {person.imageUrl ? (
+                                <img
+                                  src={person.imageUrl}
+                                  alt={person.name}
+                                  className={styles.personPickerAvatar}
+                                />
+                              ) : (
+                                <div className={styles.personPickerAvatarFallback}>
+                                  {getInitials(person.name)}
+                                </div>
+                              )}
+                              <div className={styles.personPickerItemInfo}>
+                                <span className={styles.personPickerItemName}>{person.name}</span>
+                                <span className={styles.personPickerItemEmail}>{person.email}</span>
+                              </div>
+                            </div>
+                          ))
+                        )}
+                      </div>
+                    )}
+                  </div>
+                )}
+              </Field>
+            )}
             <Field label="Role" required={!isViewMode}>
               {isViewMode ? (
                 <Input value={formData.role || ''} readOnly />
@@ -803,14 +1263,28 @@ export const SettingsPage: React.FC = () => {
             </Field>
           </>
         ) : (
-          <Field label="Description">
-            <Input
-              value={formData.description || ''}
-              onChange={(e, d) => setFormData(prev => ({ ...prev, description: d.value }))}
-              placeholder="Enter description"
-              readOnly={isViewMode}
-            />
-          </Field>
+          <>
+            <Field label="Name" required={!isViewMode}>
+              <Input
+                value={formData.name || ''}
+                onChange={(_e: React.ChangeEvent<HTMLInputElement>, d: { value: string }) =>
+                  setFormData(prev => ({ ...prev, name: d.value }))
+                }
+                placeholder="Enter name"
+                readOnly={isViewMode}
+              />
+            </Field>
+            <Field label="Description">
+              <Input
+                value={formData.description || ''}
+                onChange={(_e: React.ChangeEvent<HTMLInputElement>, d: { value: string }) =>
+                  setFormData(prev => ({ ...prev, description: d.value }))
+                }
+                placeholder="Enter description"
+                readOnly={isViewMode}
+              />
+            </Field>
+          </>
         )}
 
         <div className={styles.formButtons}>
