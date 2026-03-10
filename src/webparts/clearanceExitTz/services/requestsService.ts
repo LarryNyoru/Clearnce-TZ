@@ -34,6 +34,7 @@ export interface IRequest {
   Remarks: string;
   // Approvers (text fields - storing approver names/emails)
   Line_x0020_Manager_x0020_Approve: string;
+  Line_x0020_Manager_x0020_Email: string;
   Staff_x0020_Shop_x0020_Approver: string;
   Sacco_x0020_Approver: string;
   Facilities_x0020_Approver: string;
@@ -43,6 +44,17 @@ export interface IRequest {
   Security_x0020_Approver: string;
   HR_x0020_Business_x0020_Partner_: string;
   DBS_x0020_Approver: string;
+  // Approver emails (for notification flows)
+  Employee_x0020_Email: string;
+  Staff_x0020_Shop_x0020_Email: string;
+  Sacco_x0020_Email: string;
+  Facilities_x0020_Email: string;
+  Clinic_x0020_Email: string;
+  T_x0026_E_x0020_Email: string;
+  Finance_x0020_Email: string;
+  Security_x0020_Email: string;
+  HR_x0020_Email: string;
+  DBS_x0020_Email: string;
   // Line Manager extra fields
   JML_x0020_Date: string;
   Files_x0020_Manuals: string;
@@ -113,6 +125,7 @@ export interface IRequestCreate {
   Remarks: string;
   // Approvers
   Line_x0020_Manager_x0020_Approve: string;
+  Line_x0020_Manager_x0020_Email: string;
   Staff_x0020_Shop_x0020_Approver: string;
   Sacco_x0020_Approver: string;
   Facilities_x0020_Approver: string;
@@ -122,6 +135,17 @@ export interface IRequestCreate {
   Security_x0020_Approver: string;
   HR_x0020_Business_x0020_Partner_: string;
   DBS_x0020_Approver: string;
+  // Approver emails
+  Employee_x0020_Email: string;
+  Staff_x0020_Shop_x0020_Email: string;
+  Sacco_x0020_Email: string;
+  Facilities_x0020_Email: string;
+  Clinic_x0020_Email: string;
+  T_x0026_E_x0020_Email: string;
+  Finance_x0020_Email: string;
+  Security_x0020_Email: string;
+  HR_x0020_Email: string;
+  DBS_x0020_Email: string;
   // Status
   Status: string;
 }
@@ -140,6 +164,7 @@ export interface IRequestUpdate {
   Date?: string;
   Remarks?: string;
   Line_x0020_Manager_x0020_Approve?: string;
+  Line_x0020_Manager_x0020_Email?: string;
   Staff_x0020_Shop_x0020_Approver?: string;
   Sacco_x0020_Approver?: string;
   Facilities_x0020_Approver?: string;
@@ -149,6 +174,16 @@ export interface IRequestUpdate {
   Security_x0020_Approver?: string;
   HR_x0020_Business_x0020_Partner_?: string;
   DBS_x0020_Approver?: string;
+  Employee_x0020_Email?: string;
+  Staff_x0020_Shop_x0020_Email?: string;
+  Sacco_x0020_Email?: string;
+  Facilities_x0020_Email?: string;
+  Clinic_x0020_Email?: string;
+  T_x0026_E_x0020_Email?: string;
+  Finance_x0020_Email?: string;
+  Security_x0020_Email?: string;
+  HR_x0020_Email?: string;
+  DBS_x0020_Email?: string;
   // Line Manager extra fields
   JML_x0020_Date?: string;
   Files_x0020_Manuals?: string;
@@ -216,6 +251,7 @@ const SELECT_FIELDS = [
   'Date',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
+  'Line_x0020_Manager_x0020_Email',
   'Staff_x0020_Shop_x0020_Approver',
   'Sacco_x0020_Approver',
   'Facilities_x0020_Approver',
@@ -225,6 +261,16 @@ const SELECT_FIELDS = [
   'Security_x0020_Approver',
   'HR_x0020_Business_x0020_Partner_',
   'DBS_x0020_Approver',
+  'Employee_x0020_Email',
+  'Staff_x0020_Shop_x0020_Email',
+  'Sacco_x0020_Email',
+  'Facilities_x0020_Email',
+  'Clinic_x0020_Email',
+  'T_x0026_E_x0020_Email',
+  'Finance_x0020_Email',
+  'Security_x0020_Email',
+  'HR_x0020_Email',
+  'DBS_x0020_Email',
   'JML_x0020_Date',
   'Files_x0020_Manuals',
   'Tools_x0020_Keys',
@@ -295,16 +341,17 @@ export const getRequests = async (): Promise<IRequest[]> => {
 };
 
 /**
- * Get requests for the current user
+ * Get requests created by the current user
  */
-export const getMyRequests = async (userEmail: string): Promise<IRequest[]> => {
+export const getMyRequests = async (): Promise<IRequest[]> => {
   try {
     const sp = getSP();
+    const currentUser = await sp.web.currentUser.select('Id')();
     const items = await sp.web.lists
       .getByTitle(LIST_NAME)
       .items.select(...SELECT_FIELDS)
       .expand('Business_x0020_Unit', 'Department')
-      .filter(`Email eq '${userEmail}'`)
+      .filter(`AuthorId eq ${currentUser.Id}`)
       .orderBy('Created', false)();
 
     return items as IRequest[];
@@ -351,6 +398,7 @@ export const createRequest = async (request: IRequestCreate): Promise<IRequest> 
       Date: request.Date,
       Remarks: request.Remarks,
       Line_x0020_Manager_x0020_Approve: request.Line_x0020_Manager_x0020_Approve,
+      Line_x0020_Manager_x0020_Email: request.Line_x0020_Manager_x0020_Email,
       Staff_x0020_Shop_x0020_Approver: request.Staff_x0020_Shop_x0020_Approver,
       Sacco_x0020_Approver: request.Sacco_x0020_Approver,
       Facilities_x0020_Approver: request.Facilities_x0020_Approver,
@@ -360,6 +408,16 @@ export const createRequest = async (request: IRequestCreate): Promise<IRequest> 
       Security_x0020_Approver: request.Security_x0020_Approver,
       HR_x0020_Business_x0020_Partner_: request.HR_x0020_Business_x0020_Partner_,
       DBS_x0020_Approver: request.DBS_x0020_Approver,
+      Employee_x0020_Email: request.Employee_x0020_Email,
+      Staff_x0020_Shop_x0020_Email: request.Staff_x0020_Shop_x0020_Email,
+      Sacco_x0020_Email: request.Sacco_x0020_Email,
+      Facilities_x0020_Email: request.Facilities_x0020_Email,
+      Clinic_x0020_Email: request.Clinic_x0020_Email,
+      T_x0026_E_x0020_Email: request.T_x0026_E_x0020_Email,
+      Finance_x0020_Email: request.Finance_x0020_Email,
+      Security_x0020_Email: request.Security_x0020_Email,
+      HR_x0020_Email: request.HR_x0020_Email,
+      DBS_x0020_Email: request.DBS_x0020_Email,
       Status: request.Status,
     });
 

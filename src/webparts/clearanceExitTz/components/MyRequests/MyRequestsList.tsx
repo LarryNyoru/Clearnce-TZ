@@ -18,6 +18,8 @@ import {
   CheckmarkCircleRegular,
   DismissCircleRegular,
   ArrowSyncCircleRegular,
+  ChevronLeftRegular,
+  ChevronRightRegular,
 } from '@fluentui/react-icons';
 
 import * as React from 'react';
@@ -105,6 +107,17 @@ const useStyles = makeStyles({
   statusIcon: {
     fontSize: '16px',
   },
+  pagination: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: tokens.spacingVerticalM,
+  },
+  paginationControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+  },
 });
 
 export type RequestStatus = 'Pending' | 'Approved' | 'Rejected' | 'In Progress';
@@ -184,6 +197,8 @@ export const MyRequestsList: React.FC<IMyRequestsListProps> = ({
 }) => {
   const styles = useStyles();
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const ITEMS_PER_PAGE = 6;
 
   const filteredRequests = requests.filter(
     req =>
@@ -191,6 +206,22 @@ export const MyRequestsList: React.FC<IMyRequestsListProps> = ({
       req.status.toLowerCase().includes(searchQuery.toLowerCase()) ||
       req.name.toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const totalPages = Math.max(1, Math.ceil(filteredRequests.length / ITEMS_PER_PAGE));
+  const paginatedRequests = React.useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredRequests.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredRequests, currentPage]);
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, requests.length]);
+
+  React.useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   if (isLoading) {
     return (
@@ -221,40 +252,68 @@ export const MyRequestsList: React.FC<IMyRequestsListProps> = ({
           </Text>
         </div>
       ) : (
-        <Table className={styles.table}>
-          <TableHeader className={styles.tableHeader}>
-            <TableRow>
-              <TableHeaderCell className={styles.tableHeaderCell}>Date Submitted</TableHeaderCell>
-              <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
-              <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
-              <TableHeaderCell className={styles.tableHeaderCell}>Status</TableHeaderCell>
-              <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {filteredRequests.map(request => (
-              <TableRow key={request.id} className={styles.tableRow}>
-                <TableCell className={styles.tableCell}>{request.dateSubmitted}</TableCell>
-                <TableCell className={styles.tableCell}>{request.dateOfExit}</TableCell>
-                <TableCell className={styles.tableCell}>{request.department}</TableCell>
-                <TableCell className={styles.tableCell}>
-                  <StatusBadge status={request.status} />
-                </TableCell>
-                <TableCell className={styles.tableCell}>
-                  <Button
-                    icon={<EyeRegular />}
-                    appearance="subtle"
-                    size="small"
-                    onClick={() => onViewRequest?.(request)}
-                    title="View details"
-                  >
-                    View
-                  </Button>
-                </TableCell>
+        <>
+          <Table className={styles.table}>
+            <TableHeader className={styles.tableHeader}>
+              <TableRow>
+                <TableHeaderCell className={styles.tableHeaderCell}>Date Submitted</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Status</TableHeaderCell>
+                <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
               </TableRow>
-            ))}
-          </TableBody>
-        </Table>
+            </TableHeader>
+            <TableBody>
+              {paginatedRequests.map(request => (
+                <TableRow key={request.id} className={styles.tableRow}>
+                  <TableCell className={styles.tableCell}>{request.dateSubmitted}</TableCell>
+                  <TableCell className={styles.tableCell}>{request.dateOfExit}</TableCell>
+                  <TableCell className={styles.tableCell}>{request.department}</TableCell>
+                  <TableCell className={styles.tableCell}>
+                    <StatusBadge status={request.status} />
+                  </TableCell>
+                  <TableCell className={styles.tableCell}>
+                    <Button
+                      icon={<EyeRegular />}
+                      appearance="subtle"
+                      size="small"
+                      onClick={() => onViewRequest?.(request)}
+                      title="View details"
+                    >
+                      View
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+          <div className={styles.pagination}>
+            <Text size={200}>
+              Page {currentPage} of {totalPages}
+            </Text>
+            <div className={styles.paginationControls}>
+              <Button
+                appearance="subtle"
+                size="small"
+                icon={<ChevronLeftRegular />}
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+              >
+                Previous
+              </Button>
+              <Button
+                appearance="subtle"
+                size="small"
+                icon={<ChevronRightRegular />}
+                iconPosition="after"
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+              >
+                Next
+              </Button>
+            </div>
+          </div>
+        </>
       )}
     </div>
   );

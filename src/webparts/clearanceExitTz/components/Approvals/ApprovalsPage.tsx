@@ -24,6 +24,8 @@ import {
   ClockRegular,
   CheckmarkCircleRegular,
   DismissCircleRegular,
+  ChevronLeftRegular,
+  ChevronRightRegular,
 } from '@fluentui/react-icons';
 
 import '@pnp/sp/site-users';
@@ -392,6 +394,17 @@ const useStyles = makeStyles({
   statusIcon: {
     fontSize: '16px',
   },
+  pagination: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: tokens.spacingVerticalM,
+  },
+  paginationControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+  },
 });
 
 // ─── Status Badge Component (matching MyRequestsList style) ───────────────────
@@ -453,6 +466,8 @@ export const ApprovalsPage: React.FC = () => {
   const [selectedRoleIdx, setSelectedRoleIdx] = React.useState(0);
   const [statusFilter, setStatusFilter] = React.useState<StatusFilter>('Pending');
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const ITEMS_PER_PAGE = 6;
 
   // Detail panel
   const [selectedRequest, setSelectedRequest] = React.useState<IRequest | undefined>(undefined);
@@ -666,6 +681,22 @@ export const ApprovalsPage: React.FC = () => {
     getNormalizedRoleStatus,
     isRoleActionAvailable,
   ]);
+
+  const totalPages = Math.max(1, Math.ceil(filteredRequests.length / ITEMS_PER_PAGE));
+  const paginatedRequests = React.useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredRequests.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredRequests, currentPage]);
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [selectedRoleIdx, statusFilter, searchQuery]);
+
+  React.useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   // Count per status for badges
   const statusCounts = React.useMemo(() => {
@@ -1050,57 +1081,87 @@ export const ApprovalsPage: React.FC = () => {
             </Text>
           </div>
         ) : (
-          <Table className={styles.table}>
-            <TableHeader className={styles.tableHeader}>
-              <TableRow>
-                <TableHeaderCell className={styles.tableHeaderCell}>Employee</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Business Unit</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Submitted</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Status</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRequests.map(request => {
-                const roleStatus = getRoleStatusDisplay(request);
-                return (
-                  <TableRow key={request.Id} className={styles.tableRow}>
-                    <TableCell className={styles.tableCell}>{request.Title}</TableCell>
-                    <TableCell className={styles.tableCell}>
-                      {request.Department?.Title || 'N/A'}
-                    </TableCell>
-                    <TableCell className={styles.tableCell}>
-                      {request.Business_x0020_Unit?.Title || 'N/A'}
-                    </TableCell>
-                    <TableCell className={styles.tableCell}>
-                      {request.Date ? new Date(request.Date).toLocaleDateString() : 'N/A'}
-                    </TableCell>
-                    <TableCell className={styles.tableCell}>
-                      {request.Created ? new Date(request.Created).toLocaleDateString() : 'N/A'}
-                    </TableCell>
-                    <TableCell className={styles.tableCell}>
-                      <StatusBadge status={roleStatus} />
-                    </TableCell>
-                    <TableCell className={styles.tableCell}>
-                      <div className={styles.actions}>
-                        <Button
-                          icon={<EyeRegular />}
-                          appearance="subtle"
-                          size="small"
-                          title="View & Act"
-                          onClick={() => handleViewRequest(request)}
-                        >
-                          {roleStatus === 'Pending' ? 'Review' : 'View'}
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
+          <>
+            <Table className={styles.table}>
+              <TableHeader className={styles.tableHeader}>
+                <TableRow>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Employee</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>
+                    Business Unit
+                  </TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Submitted</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Status</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {paginatedRequests.map(request => {
+                  const roleStatus = getRoleStatusDisplay(request);
+                  return (
+                    <TableRow key={request.Id} className={styles.tableRow}>
+                      <TableCell className={styles.tableCell}>{request.Title}</TableCell>
+                      <TableCell className={styles.tableCell}>
+                        {request.Department?.Title || 'N/A'}
+                      </TableCell>
+                      <TableCell className={styles.tableCell}>
+                        {request.Business_x0020_Unit?.Title || 'N/A'}
+                      </TableCell>
+                      <TableCell className={styles.tableCell}>
+                        {request.Date ? new Date(request.Date).toLocaleDateString() : 'N/A'}
+                      </TableCell>
+                      <TableCell className={styles.tableCell}>
+                        {request.Created ? new Date(request.Created).toLocaleDateString() : 'N/A'}
+                      </TableCell>
+                      <TableCell className={styles.tableCell}>
+                        <StatusBadge status={roleStatus} />
+                      </TableCell>
+                      <TableCell className={styles.tableCell}>
+                        <div className={styles.actions}>
+                          <Button
+                            icon={<EyeRegular />}
+                            appearance="subtle"
+                            size="small"
+                            title="View & Act"
+                            onClick={() => handleViewRequest(request)}
+                          >
+                            {roleStatus === 'Pending' ? 'Review' : 'View'}
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            <div className={styles.pagination}>
+              <Text size={200}>
+                Page {currentPage} of {totalPages}
+              </Text>
+              <div className={styles.paginationControls}>
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  icon={<ChevronLeftRegular />}
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  icon={<ChevronRightRegular />}
+                  iconPosition="after"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </>
         )}
       </div>
 

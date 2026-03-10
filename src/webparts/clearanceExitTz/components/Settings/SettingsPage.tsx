@@ -496,6 +496,7 @@ export const SettingsPage: React.FC = () => {
 
   // Data state
   const [data, setData] = React.useState<ISettingItem[]>([]);
+  const [currentPage, setCurrentPage] = React.useState(1);
   const [isLoading, setIsLoading] = React.useState(false);
   const [isSubmitting, setIsSubmitting] = React.useState(false);
   const [error, setError] = React.useState<string | null>(null);
@@ -528,6 +529,12 @@ export const SettingsPage: React.FC = () => {
   // Get current category config
   const currentCategoryConfig = settingCards.find(c => c.key === selectedCategory);
   const currentColumns = tableColumnsMap[effectiveSubCategory] || [];
+  const ITEMS_PER_PAGE = 6;
+  const totalPages = Math.max(1, Math.ceil(data.length / ITEMS_PER_PAGE));
+  const pagedData = React.useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return data.slice(start, start + ITEMS_PER_PAGE);
+  }, [data, currentPage]);
 
   // Fetch data based on effective sub-category
   const fetchData = React.useCallback(async (): Promise<void> => {
@@ -637,6 +644,16 @@ export const SettingsPage: React.FC = () => {
       fetchData().catch(() => undefined);
     }
   }, [selectedCategory, viewMode, fetchData, effectiveSubCategory]);
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [effectiveSubCategory]);
+
+  React.useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   // Clear messages after 5 seconds
   React.useEffect(() => {
@@ -1068,7 +1085,7 @@ export const SettingsPage: React.FC = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {data.map(item => (
+                {pagedData.map(item => (
                   <TableRow key={item.id} className={styles.tableRow}>
                     <TableCell className={styles.tableCell}>{item.name}</TableCell>
                     {effectiveSubCategory === 'approvers' || effectiveSubCategory === 'managers' ? (
@@ -1096,27 +1113,36 @@ export const SettingsPage: React.FC = () => {
               </TableBody>
             </Table>
             <div className={styles.pagination}>
+              <Text size={200}>
+                Page {currentPage} of {totalPages}
+              </Text>
               <Button
                 appearance="subtle"
                 icon={<ChevronLeftRegular />}
                 className={styles.paginationButton}
-                disabled
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(1)}
               />
               <Button
                 appearance="subtle"
                 icon={<ChevronLeftRegular />}
                 className={styles.paginationButton}
-                disabled
+                disabled={currentPage === 1}
+                onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
               />
               <Button
                 appearance="subtle"
                 icon={<ChevronRightRegular />}
                 className={styles.paginationButton}
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
               />
               <Button
                 appearance="subtle"
                 icon={<ChevronRightRegular />}
                 className={styles.paginationButton}
+                disabled={currentPage === totalPages}
+                onClick={() => setCurrentPage(totalPages)}
               />
             </div>
           </>

@@ -22,7 +22,6 @@ import {
 import { useFormik } from 'formik';
 import * as React from 'react';
 import '@pnp/sp/site-users';
-import type { ObjectSchema } from 'yup';
 
 import {
   getBusinessUnits,
@@ -350,7 +349,7 @@ export const defaultFormValues: IClearanceFormValues = {
 };
 
 // Validation schema using Yup
-const createValidationSchema = (isForSelf: boolean): ObjectSchema<Record<string, unknown>> =>
+const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.object> =>
   Yup.object().shape({
     // Employee Details
     name: Yup.string()
@@ -382,7 +381,7 @@ const createValidationSchema = (isForSelf: boolean): ObjectSchema<Record<string,
     securityApprover: Yup.string(),
     hrBusinessPartnerApprover: Yup.string(),
     dbsApprover: Yup.string(),
-  });
+  }) as ReturnType<typeof Yup.object>;
 
 export type FormMode = 'create' | 'view';
 
@@ -558,6 +557,16 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
       }));
   };
 
+  const normalizePersonName = (value: string | undefined): string =>
+    (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+  const findApproverEmailByName = (approverName: string): string => {
+    const normalizedName = normalizePersonName(approverName);
+    if (!normalizedName) return '';
+    const match = approvers.find(a => normalizePersonName(a.Title) === normalizedName);
+    return match?.Email || '';
+  };
+
   // Merge default values with initial data
   const initialValues: IClearanceFormValues = {
     ...defaultFormValues,
@@ -576,6 +585,13 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
 
       setIsSubmitting(true);
       try {
+        const selectedEmployeeEmail = selectedPerson?.email?.trim() || '';
+        if (!selectedEmployeeEmail) {
+          alert('Please select an employee from the people picker.');
+          setIsSubmitting(false);
+          return;
+        }
+
         await createRequest({
           Title: values.name,
           Email: values.personalEmail,
@@ -587,6 +603,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Date: values.dateOfExit,
           Remarks: values.remarks,
           Line_x0020_Manager_x0020_Approve: values.lineManagerApprover,
+          Line_x0020_Manager_x0020_Email:
+            selectedLineManager?.email?.trim() ||
+            findApproverEmailByName(values.lineManagerApprover),
           Staff_x0020_Shop_x0020_Approver: values.staffShopApprover,
           Sacco_x0020_Approver: values.saccoApprover,
           Facilities_x0020_Approver: values.facilitiesApprover,
@@ -596,6 +615,16 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Security_x0020_Approver: values.securityApprover,
           HR_x0020_Business_x0020_Partner_: values.hrBusinessPartnerApprover,
           DBS_x0020_Approver: values.dbsApprover,
+          Employee_x0020_Email: selectedEmployeeEmail,
+          Staff_x0020_Shop_x0020_Email: findApproverEmailByName(values.staffShopApprover),
+          Sacco_x0020_Email: findApproverEmailByName(values.saccoApprover),
+          Facilities_x0020_Email: findApproverEmailByName(values.facilitiesApprover),
+          Clinic_x0020_Email: findApproverEmailByName(values.clinicApprover),
+          T_x0026_E_x0020_Email: findApproverEmailByName(values.teApprover),
+          Finance_x0020_Email: findApproverEmailByName(values.financeApprover),
+          Security_x0020_Email: findApproverEmailByName(values.securityApprover),
+          HR_x0020_Email: findApproverEmailByName(values.hrBusinessPartnerApprover),
+          DBS_x0020_Email: findApproverEmailByName(values.dbsApprover),
           Status: 'Pending',
         });
 

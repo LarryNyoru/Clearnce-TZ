@@ -96,17 +96,11 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({
 
   // Fetch requests from SharePoint
   const fetchRequests = async (): Promise<void> => {
-    if (!userEmail) {
-      setError('User email is required to fetch requests');
-      setIsLoading(false);
-      return;
-    }
-
     setIsLoading(true);
     setError(null);
 
     try {
-      const spRequests = await getMyRequests(userEmail);
+      const spRequests = await getMyRequests();
       const transformedRequests = spRequests.map(transformRequest);
       setRequests(transformedRequests);
     } catch (err) {
@@ -120,7 +114,7 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({
   // Fetch data on mount
   React.useEffect(() => {
     fetchRequests().catch(() => undefined);
-  }, [userEmail]);
+  }, []);
 
   // Open panel for new request
   const handleNewRequest = (): void => {

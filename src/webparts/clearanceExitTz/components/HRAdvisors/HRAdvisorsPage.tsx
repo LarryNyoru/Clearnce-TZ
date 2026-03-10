@@ -20,7 +20,12 @@ import {
   Field,
   Textarea,
 } from '@fluentui/react-components';
-import { MailRegular, EyeRegular } from '@fluentui/react-icons';
+import {
+  MailRegular,
+  EyeRegular,
+  ChevronLeftRegular,
+  ChevronRightRegular,
+} from '@fluentui/react-icons';
 
 import * as React from 'react';
 
@@ -274,6 +279,17 @@ const useStyles = makeStyles({
     display: 'block',
     wordBreak: 'break-word',
   },
+  pagination: {
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: tokens.spacingVerticalM,
+  },
+  paginationControls: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+  },
 });
 
 interface IHRAdvisorDisplay {
@@ -290,6 +306,7 @@ interface IApproverSectionConfig {
   label: string;
   roleTitle: string;
   approverField: keyof IRequest;
+  emailField?: keyof IRequest;
   statusField: keyof IRequest;
   commentsField: keyof IRequest;
 }
@@ -299,6 +316,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Line Manager Approver',
     roleTitle: 'Line Manager',
     approverField: 'Line_x0020_Manager_x0020_Approve',
+    emailField: 'Line_x0020_Manager_x0020_Email',
     statusField: 'Line_x0020_Manager_x0020_Status',
     commentsField: 'Line_x0020_Manager_x0020_Comment',
   },
@@ -306,6 +324,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Staff Shop Approver',
     roleTitle: 'Staff Shop Approver',
     approverField: 'Staff_x0020_Shop_x0020_Approver',
+    emailField: 'Staff_x0020_Shop_x0020_Email',
     statusField: 'Staff_x0020_Status',
     commentsField: 'Staff_x0020_Comments',
   },
@@ -313,6 +332,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Sacco Approver',
     roleTitle: 'Sacco Approver',
     approverField: 'Sacco_x0020_Approver',
+    emailField: 'Sacco_x0020_Email',
     statusField: 'Sacco_x0020_Status',
     commentsField: 'Sacco_x0020_Comments',
   },
@@ -320,6 +340,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Facilities Approver',
     roleTitle: 'Facilities Approver',
     approverField: 'Facilities_x0020_Approver',
+    emailField: 'Facilities_x0020_Email',
     statusField: 'Facilities_x0020_Status',
     commentsField: 'Facilities_x0020_Comments',
   },
@@ -327,6 +348,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Clinic Approver',
     roleTitle: 'Clinic Approver',
     approverField: 'Clinic_x0020_Approver',
+    emailField: 'Clinic_x0020_Email',
     statusField: 'Clinic_x0020_Status',
     commentsField: 'Clinic_x0020_Comments',
   },
@@ -334,6 +356,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'T & E Approver',
     roleTitle: 'T & E Approver',
     approverField: 'T_x0020__x0026__x0020_E_x0020_Ap',
+    emailField: 'T_x0026_E_x0020_Email',
     statusField: 'T_x0026_E_x0020_Status',
     commentsField: 'T_x0026_E_x0020_Comments',
   },
@@ -341,6 +364,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Finance Approver',
     roleTitle: 'Finance Approver',
     approverField: 'Finance_x0020_Approver',
+    emailField: 'Finance_x0020_Email',
     statusField: 'Finance_x0020_Status',
     commentsField: 'Finance_x0020_Comments',
   },
@@ -348,6 +372,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'Security Approver',
     roleTitle: 'Security Approver',
     approverField: 'Security_x0020_Approver',
+    emailField: 'Security_x0020_Email',
     statusField: 'Security_x0020_Status',
     commentsField: 'Security_x0020_Comments',
   },
@@ -355,6 +380,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'HR Business Partner Approver',
     roleTitle: 'HR Business Partner Approver',
     approverField: 'HR_x0020_Business_x0020_Partner_',
+    emailField: 'HR_x0020_Email',
     statusField: 'HR_x0020_Status',
     commentsField: 'HR_x0020_Comments',
   },
@@ -362,6 +388,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     label: 'DBS Approver',
     roleTitle: 'DBS Approver',
     approverField: 'DBS_x0020_Approver',
+    emailField: 'DBS_x0020_Email',
     statusField: 'DBS_x0020_Status',
     commentsField: 'DBS_x0020_Comments',
   },
@@ -412,6 +439,8 @@ export const HRAdvisorsPage: React.FC = () => {
   const styles = useStyles();
   const [subTab, setSubTab] = React.useState<HRSubTab>('requests');
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [currentPage, setCurrentPage] = React.useState(1);
+  const ITEMS_PER_PAGE = 6;
   const [advisors, setAdvisors] = React.useState<IHRAdvisorDisplay[]>([]);
   const [requests, setRequests] = React.useState<IRequest[]>([]);
   const [allApprovers, setAllApprovers] = React.useState<IApprover[]>([]);
@@ -492,6 +521,22 @@ export const HRAdvisorsPage: React.FC = () => {
       (req.Department?.Title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
       (req.Business_x0020_Unit?.Title || '').toLowerCase().includes(searchQuery.toLowerCase())
   );
+
+  const totalPages = Math.max(1, Math.ceil(filteredRequests.length / ITEMS_PER_PAGE));
+  const paginatedRequests = React.useMemo(() => {
+    const start = (currentPage - 1) * ITEMS_PER_PAGE;
+    return filteredRequests.slice(start, start + ITEMS_PER_PAGE);
+  }, [filteredRequests, currentPage]);
+
+  React.useEffect(() => {
+    setCurrentPage(1);
+  }, [searchQuery, subTab]);
+
+  React.useEffect(() => {
+    if (currentPage > totalPages) {
+      setCurrentPage(totalPages);
+    }
+  }, [currentPage, totalPages]);
 
   const normalize = (v: string | undefined): string => (v || '').trim().toLowerCase();
   const getStatusValue = (request: IRequest, field: keyof IRequest): string => {
@@ -579,20 +624,40 @@ export const HRAdvisorsPage: React.FC = () => {
     if (!selectedRequest || !rerouteSection || !rerouteTarget) return;
     setIsSubmittingReroute(true);
     try {
+      const selectedCandidate = getRerouteCandidates().find(
+        a => normalize(a.Title) === normalize(rerouteTarget)
+      );
       const payload: Record<string, string> = {
         [rerouteSection.approverField]: rerouteTarget,
       };
+      if (rerouteSection.emailField) {
+        payload[String(rerouteSection.emailField)] = selectedCandidate?.Email || '';
+      }
       await updateRequest(selectedRequest.Id, payload);
 
       // Update local state immediately so UI reflects reroute without full refresh.
       setRequests(prev =>
         prev.map(r =>
-          r.Id === selectedRequest.Id ? { ...r, [rerouteSection.approverField]: rerouteTarget } : r
+          r.Id === selectedRequest.Id
+            ? {
+                ...r,
+                [rerouteSection.approverField]: rerouteTarget,
+                ...(rerouteSection.emailField
+                  ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
+                  : {}),
+              }
+            : r
         )
       );
       setSelectedRequest(prev =>
         prev && prev.Id === selectedRequest.Id
-          ? { ...prev, [rerouteSection.approverField]: rerouteTarget }
+          ? {
+              ...prev,
+              [rerouteSection.approverField]: rerouteTarget,
+              ...(rerouteSection.emailField
+                ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
+                : {}),
+            }
           : prev
       );
 
@@ -663,54 +728,84 @@ export const HRAdvisorsPage: React.FC = () => {
             </Text>
           </div>
         ) : (
-          <Table className={styles.table}>
-            <TableHeader className={styles.tableHeader}>
-              <TableRow>
-                <TableHeaderCell className={styles.tableHeaderCell}>Employee</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Email</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Business Unit</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>DBS Status</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>HR Status</TableHeaderCell>
-                <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {filteredRequests.map(req => (
-                <TableRow key={req.Id} className={styles.tableRow}>
-                  <TableCell className={styles.tableCell}>{req.Title}</TableCell>
-                  <TableCell className={styles.tableCell}>{req.Email}</TableCell>
-                  <TableCell className={styles.tableCell}>
-                    {req.Business_x0020_Unit?.Title || 'N/A'}
-                  </TableCell>
-                  <TableCell className={styles.tableCell}>
-                    {req.Department?.Title || 'N/A'}
-                  </TableCell>
-                  <TableCell className={styles.tableCell}>
-                    {req.Date ? new Date(req.Date).toLocaleDateString() : 'N/A'}
-                  </TableCell>
-                  <TableCell className={styles.tableCell}>
-                    {req.DBS_x0020_Status || 'Pending'}
-                  </TableCell>
-                  <TableCell className={styles.tableCell}>
-                    {req.HR_x0020_Status || 'Pending'}
-                  </TableCell>
-                  <TableCell className={styles.tableCell}>
-                    <Button
-                      className={styles.viewBtn}
-                      appearance="secondary"
-                      size="small"
-                      icon={<EyeRegular />}
-                      onClick={() => handleOpenView(req)}
-                    >
-                      View
-                    </Button>
-                  </TableCell>
+          <>
+            <Table className={styles.table}>
+              <TableHeader className={styles.tableHeader}>
+                <TableRow>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Employee</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Email</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>
+                    Business Unit
+                  </TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>DBS Status</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>HR Status</TableHeaderCell>
+                  <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
                 </TableRow>
-              ))}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {paginatedRequests.map(req => (
+                  <TableRow key={req.Id} className={styles.tableRow}>
+                    <TableCell className={styles.tableCell}>{req.Title}</TableCell>
+                    <TableCell className={styles.tableCell}>{req.Email}</TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {req.Business_x0020_Unit?.Title || 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {req.Department?.Title || 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {req.Date ? new Date(req.Date).toLocaleDateString() : 'N/A'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {req.DBS_x0020_Status || 'Pending'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      {req.HR_x0020_Status || 'Pending'}
+                    </TableCell>
+                    <TableCell className={styles.tableCell}>
+                      <Button
+                        className={styles.viewBtn}
+                        appearance="secondary"
+                        size="small"
+                        icon={<EyeRegular />}
+                        onClick={() => handleOpenView(req)}
+                      >
+                        View
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+            <div className={styles.pagination}>
+              <Text size={200}>
+                Page {currentPage} of {totalPages}
+              </Text>
+              <div className={styles.paginationControls}>
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  icon={<ChevronLeftRegular />}
+                  disabled={currentPage === 1}
+                  onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                >
+                  Previous
+                </Button>
+                <Button
+                  appearance="subtle"
+                  size="small"
+                  icon={<ChevronRightRegular />}
+                  iconPosition="after"
+                  disabled={currentPage === totalPages}
+                  onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                >
+                  Next
+                </Button>
+              </div>
+            </div>
+          </>
         )
       ) : filteredAdvisors.length === 0 ? (
         <div className={styles.emptyState}>
