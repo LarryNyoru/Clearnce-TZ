@@ -333,7 +333,7 @@ export const defaultFormValues: IClearanceFormValues = {
   department: '',
   departmentId: undefined,
   mobileNumber: '',
-  country: 'KENYA',
+  country: '',
   dateOfExit: '',
   remarks: '',
   lineManagerApprover: '',
@@ -372,11 +372,10 @@ const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.objec
     remarks: Yup.string().max(500, 'Remarks cannot exceed 500 characters'),
     // Approvers Details
     lineManagerApprover: Yup.string().required('Line manager approver is required'),
-    staffShopApprover: Yup.string(),
+    staffShopApprover: Yup.string().required('Fleet approver is required'),
     saccoApprover: Yup.string(),
     facilitiesApprover: Yup.string(),
     clinicApprover: Yup.string(),
-    teApprover: Yup.string(),
     financeApprover: Yup.string(),
     securityApprover: Yup.string(),
     hrBusinessPartnerApprover: Yup.string(),
@@ -610,7 +609,7 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Sacco_x0020_Approver: values.saccoApprover,
           Facilities_x0020_Approver: values.facilitiesApprover,
           Clinic_x0020_Approver: values.clinicApprover,
-          T_x0020__x0026__x0020_E_x0020_Ap: values.teApprover,
+          T_x0020__x0026__x0020_E_x0020_Ap: '',
           Finance_x0020_Approver: values.financeApprover,
           Security_x0020_Approver: values.securityApprover,
           HR_x0020_Business_x0020_Partner_: values.hrBusinessPartnerApprover,
@@ -620,7 +619,7 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Sacco_x0020_Email: findApproverEmailByName(values.saccoApprover),
           Facilities_x0020_Email: findApproverEmailByName(values.facilitiesApprover),
           Clinic_x0020_Email: findApproverEmailByName(values.clinicApprover),
-          T_x0026_E_x0020_Email: findApproverEmailByName(values.teApprover),
+          T_x0026_E_x0020_Email: '',
           Finance_x0020_Email: findApproverEmailByName(values.financeApprover),
           Security_x0020_Email: findApproverEmailByName(values.securityApprover),
           HR_x0020_Email: findApproverEmailByName(values.hrBusinessPartnerApprover),
@@ -1090,11 +1089,11 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
             touched={formik.touched.businessUnit}
           />
 
-          <Field label="Company No">
+          <Field label="Employee ID">
             <Input
               id="companyNo"
               name="companyNo"
-              placeholder="Enter company number"
+              placeholder="Enter employee ID"
               value={formik.values.companyNo}
               onChange={(_e, data) =>
                 formik.setFieldValue('companyNo', data.value).catch(() => undefined)
@@ -1231,51 +1230,34 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           </Field>
 
           <SelectField
-            label="Staff Shop Approver"
+            label="Fleet Approver"
             name="staffShopApprover"
             value={formik.values.staffShopApprover}
-            options={getApproversByRole('Staff Shop Approver')}
+            options={getApproversByRole('Fleet Approver')}
             onChange={value => formik.setFieldValue('staffShopApprover', value)}
             placeholder="Select approver"
+            required={!isViewMode}
             readOnly={isViewMode}
+            error={formik.errors.staffShopApprover}
+            touched={formik.touched.staffShopApprover}
           />
 
           <SelectField
-            label="Sacco Approver"
+            label="Saccos Approver"
             name="saccoApprover"
             value={formik.values.saccoApprover}
-            options={getApproversByRole('Sacco Approver')}
+            options={getApproversByRole('Saccos Approver')}
             onChange={value => formik.setFieldValue('saccoApprover', value)}
             placeholder="Select approver"
             readOnly={isViewMode}
           />
 
           <SelectField
-            label="Facilities Approver"
-            name="facilitiesApprover"
-            value={formik.values.facilitiesApprover}
-            options={getApproversByRole('Facilities Approver')}
-            onChange={value => formik.setFieldValue('facilitiesApprover', value)}
-            placeholder="Select approver"
-            readOnly={isViewMode}
-          />
-
-          <SelectField
-            label="Clinic Approver"
+            label="Health & Safety Approver"
             name="clinicApprover"
             value={formik.values.clinicApprover}
-            options={getApproversByRole('Clinic Approver')}
+            options={getApproversByRole('Health & Safety Approver')}
             onChange={value => formik.setFieldValue('clinicApprover', value)}
-            placeholder="Select approver"
-            readOnly={isViewMode}
-          />
-
-          <SelectField
-            label="T & E Approver"
-            name="teApprover"
-            value={formik.values.teApprover}
-            options={getApproversByRole('T & E Approver')}
-            onChange={value => formik.setFieldValue('teApprover', value)}
             placeholder="Select approver"
             readOnly={isViewMode}
           />
@@ -1301,10 +1283,10 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           />
 
           <SelectField
-            label="HR Business Partner Approver"
+            label="HR Approver"
             name="hrBusinessPartnerApprover"
             value={formik.values.hrBusinessPartnerApprover}
-            options={getApproversByRole('HR Business Partner Approver')}
+            options={getApproversByRole('HR Approver')}
             onChange={value => formik.setFieldValue('hrBusinessPartnerApprover', value)}
             placeholder="Select approver"
             readOnly={isViewMode}

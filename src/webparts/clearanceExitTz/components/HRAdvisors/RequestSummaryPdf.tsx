@@ -25,55 +25,302 @@ interface IRequestSummaryPdfDocumentProps {
 
 const styles = StyleSheet.create({
   page: {
-    padding: 24,
-    fontSize: 10,
-    color: '#1f2328',
+    paddingTop: 24,
+    paddingRight: 58,
+    paddingBottom: 72,
+    paddingLeft: 58,
+    fontSize: 10.5,
+    fontFamily: 'Helvetica',
+    color: '#000000',
   },
   pageTitle: {
-    fontSize: 18,
-    fontWeight: 700,
-    marginBottom: 12,
-  },
-  card: {
-    border: '1 solid #d0d7de',
-    borderRadius: 6,
-    marginBottom: 12,
-    overflow: 'hidden',
-  },
-  cardTitle: {
-    backgroundColor: '#6f7984',
-    color: '#ffffff',
     fontSize: 12,
     fontWeight: 700,
-    paddingTop: 8,
-    paddingBottom: 8,
-    paddingLeft: 12,
-    paddingRight: 12,
+    textAlign: 'center',
+    color: '#953735',
+    textDecoration: 'underline',
+    marginBottom: 24,
   },
-  cardBody: {
-    padding: 12,
+  intro: {
+    fontSize: 10.5,
+    fontWeight: 700,
+    lineHeight: 1.45,
+    textAlign: 'justify',
+    marginBottom: 20,
   },
-  grid: {
+  partTitle: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#953735',
+    textDecoration: 'underline',
+    marginBottom: 18,
+  },
+  employeeBlock: {
+    marginBottom: 26,
+  },
+  inlineRow: {
     display: 'flex',
     flexDirection: 'row',
-    flexWrap: 'wrap',
-    rowGap: 10,
+    alignItems: 'flex-end',
+    marginBottom: 12,
   },
-  gridItem: {
-    width: '50%',
-    paddingRight: 8,
+  inlineLabel: {
+    fontSize: 10.5,
+  },
+  inlineValue: {
+    flexGrow: 1,
+    borderBottom: '1 dotted #000000',
+    minHeight: 13,
+    paddingLeft: 4,
+    paddingBottom: 1,
+    fontSize: 10,
+  },
+  contactsTitle: {
+    fontWeight: 700,
     marginBottom: 6,
   },
-  label: {
+  contactTable: {
+    border: '1 solid #000000',
+    marginBottom: 22,
+  },
+  contactRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    minHeight: 26,
+  },
+  contactCell: {
+    width: '50%',
+    borderRight: '1 solid #000000',
+    paddingTop: 6,
+    paddingRight: 8,
+    paddingBottom: 4,
+    paddingLeft: 8,
+  },
+  contactCellLast: {
+    width: '50%',
+    paddingTop: 6,
+    paddingRight: 8,
+    paddingBottom: 4,
+    paddingLeft: 8,
+  },
+  contactRowDivider: {
+    borderBottom: '1 solid #000000',
+  },
+  partBTitle: {
+    fontSize: 12,
+    fontWeight: 700,
+    color: '#953735',
+    textDecoration: 'underline',
+    marginBottom: 4,
+  },
+  clearanceSection: {
+    marginBottom: 28,
+  },
+  sectionHeadingRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    marginBottom: 12,
+  },
+  sectionNumber: {
+    width: 22,
+    fontSize: 11,
+    fontWeight: 700,
+    color: '#953735',
+    textAlign: 'right',
+    marginRight: 10,
+  },
+  sectionHeading: {
+    fontSize: 11,
+    fontWeight: 700,
+    color: '#953735',
+    textDecoration: 'underline',
+  },
+  bulletRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginLeft: 44,
+    marginBottom: 9,
+  },
+  bullet: {
+    width: 14,
+    fontSize: 9,
+  },
+  bulletLabel: {
+    fontSize: 10.5,
+  },
+  dottedValue: {
+    flexGrow: 1,
+    borderBottom: '1 dotted #000000',
+    minHeight: 12,
+    paddingLeft: 3,
+    paddingBottom: 1,
+    fontSize: 10,
+  },
+  signatureRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 20,
+    gap: 4,
+  },
+  signatureText: {
     fontSize: 10,
     fontWeight: 700,
-    marginBottom: 2,
   },
-  value: {
+  confirmationBlock: {
+    marginTop: 10,
+  },
+  confirmationRow: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+    marginBottom: 34,
+  },
+  confirmationNumber: {
+    width: 28,
+  },
+  footer: {
+    position: 'absolute',
+    left: 58,
+    right: 58,
+    bottom: 24,
+    textAlign: 'center',
+    color: '#4f4f4f',
+    fontSize: 9,
+    fontWeight: 700,
+    lineHeight: 1.35,
+  },
+  pageNumber: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 53,
+    textAlign: 'center',
+    color: '#c0504d',
     fontSize: 10,
-    color: '#3d444d',
   },
 });
+
+const footerText =
+  'Serengeti Breweries Ltd  |  Plot 117/2 Access Road, Nelson Mandela Expressway,\n' +
+  "Chang'ombe Industrial area  |  P.O.Box 41080, Dar es Salaam, Tanzania  |  Email: info.SBL@diageo.com\n" +
+  'Telephone: 0699 114 343';
+
+const sectionTitleByRole: Record<string, string> = {
+  'Line Manager': 'HEAD OF DEPARTMENT/FUNCTIONAL',
+  'DBS Approver': 'INFORMATION SYSTEM- (SERVICE DELIVERY MANAGER)',
+  'Security Approver': 'SECURITY- (SECURITY MANAGER)',
+  'Finance Approver': 'FINANCE',
+  'Fleet Approver': 'Fleet Lead/ Demand Health and Safety Manager',
+  'Sacco Approver': 'SACCOS- (SACCOS LEADERSHIP)',
+  'Health & Safety Approver': 'HEALTH & SAFETY ( HEALTH & SAFETY MANAGER)',
+  'HR Approver': 'HUMAN RESOURCES',
+};
+
+const sectionOrder = [
+  'Line Manager',
+  'DBS Approver',
+  'Security Approver',
+  'Finance Approver',
+  'Fleet Approver',
+  'Sacco Approver',
+  'Health & Safety Approver',
+  'HR Approver',
+];
+
+const labelOverrides: Record<string, Record<string, string>> = {
+  'Line Manager': {
+    JML_x0020_Date: 'Last date as per JML',
+    Tools_x0020_Keys: 'Tools',
+    Company_x0020_Assets: 'Equipment Car/Keys (if applicable)',
+    Hand_x0020_over_x0020_note: 'Hand over note',
+    WhatsApp_x0020_Removal: 'Removal from all company WhatsApp groups',
+  },
+  'DBS Approver': {
+    JML_x0020_Reference_x0020_No: 'JML Reference number',
+    Sap_x0020_Reference_x0020_No: 'SAP Reference number',
+    Software_x0020_Cleared: 'Software cleared',
+    Hardware_x0020_Cleared: 'Hardware cleared',
+    Laptop_x0020_Returned: 'Laptop returned (in good condition)',
+    Laptop_x0020_Accessories: 'Laptop accessories',
+    Phone_x0020_Accessories: 'Phone/ Accessories returned',
+    Mobile_x0020_Recharge: 'Mobile recharge cessation',
+  },
+  'Security Approver': {
+    Card_x0020_Deactivated: 'Biometric access disabled',
+  },
+  'Finance Approver': {
+    Cash_x0020_Advances: 'Loans/Advances',
+    Deleted_x0020_Concur: 'Concur/Corp card',
+  },
+  'Fleet Approver': {
+    Fuel_x0020_Card_x0020_Returned: 'Fuel card',
+    Company_x0020_Car_x0020_Keys: 'Company car/ Leased vehicle hand over/ Keys',
+  },
+  'Sacco Approver': {
+    Loan_x0020_Cleared: 'SACCOS loan/dues clearance',
+  },
+  'Health & Safety Approver': {
+    Uniform_x0020_PPE: 'Uniform/PPE/Others',
+  },
+  'HR Approver': {
+    Exit_x0020_Interview: 'Exit interviews',
+    Free_x0020_Issue: 'Free Issue/Empty Crate',
+    Staff_x0020_ID: 'Staff ID',
+    Medical_x0020_Cards: 'Medical cards',
+  },
+};
+
+const hiddenFieldsByRole: Record<string, Set<string>> = {
+  'Line Manager': new Set(['Files_x0020_Manuals']),
+  'Finance Approver': new Set(['Credit_x0020_Card']),
+};
+
+const formatPdfValue = (
+  field: keyof IRequest,
+  value: unknown,
+  formatValue: (field: keyof IRequest, value: unknown) => string
+): string => {
+  const formatted = formatValue(field, value);
+  return formatted === 'N/A' ? '' : formatted;
+};
+
+const DottedLine: React.FC<{ label: string; value?: string }> = ({ label, value = '' }) => (
+  <View style={styles.inlineRow}>
+    <Text style={styles.inlineLabel}>{label}</Text>
+    <Text style={styles.inlineValue}>{value}</Text>
+  </View>
+);
+
+const BulletLine: React.FC<{ label: string; value?: string }> = ({ label, value = '' }) => (
+  <View style={styles.bulletRow}>
+    <Text style={styles.bullet}>▪</Text>
+    <Text style={styles.bulletLabel}>{label}</Text>
+    <Text style={styles.dottedValue}>{value}</Text>
+  </View>
+);
+
+const SignatureRow: React.FC = () => (
+  <View style={styles.signatureRow} wrap={false}>
+    <Text style={styles.signatureText}>Name.................................................</Text>
+    <Text style={styles.signatureText}>Signature.............................</Text>
+    <Text style={styles.signatureText}>Date....................</Text>
+  </View>
+);
+
+const PdfFooter: React.FC = () => (
+  <>
+    <Text
+      fixed
+      style={styles.pageNumber}
+      render={({ pageNumber, totalPages }) => `${pageNumber}/${totalPages}`}
+    />
+    <Text fixed style={styles.footer}>
+      {footerText}
+    </Text>
+  </>
+);
 
 export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps> = ({
   request,
@@ -83,81 +330,118 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
 }) => (
   <Document>
     <Page size="A4" style={styles.page}>
-      <Text style={styles.pageTitle}>Request Summary</Text>
+      <PdfFooter />
+      <Text style={styles.pageTitle}>EXIT CLEARANCE FORM</Text>
 
-      <View style={styles.card}>
-        <Text style={styles.cardTitle}>Employee Details</Text>
-        <View style={styles.cardBody}>
-          <View style={styles.grid}>
-            <View style={styles.gridItem}>
-              <Text style={styles.label}>Name</Text>
-              <Text style={styles.value}>{request.Title}</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.label}>Personal Email</Text>
-              <Text style={styles.value}>{request.Email}</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.label}>Business Unit</Text>
-              <Text style={styles.value}>{request.Business_x0020_Unit?.Title || 'N/A'}</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.label}>Department</Text>
-              <Text style={styles.value}>{request.Department?.Title || 'N/A'}</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.label}>Exit Date</Text>
-              <Text style={styles.value}>{formatValue('Date', request.Date)}</Text>
-            </View>
-            <View style={styles.gridItem}>
-              <Text style={styles.label}>Exit Remarks</Text>
-              <Text style={styles.value}>{formatValue('Remarks', request.Remarks)}</Text>
-            </View>
+      <Text style={styles.intro}>
+        This form is to be completed by exiting employee, duly signed off by all relevant line
+        managers and submitted to the HR department. An employee will receive his/her final dues on
+        satisfactory completion and submission of the clearance form to the HR department. Final
+        dues will be paid 21 working days after submission of completed exit clearance during
+        payroll run.
+      </Text>
+
+      <View style={styles.employeeBlock}>
+        <Text style={styles.partTitle}>PART A: EMPLOYEE DETAILS</Text>
+
+        <DottedLine label="Employee's Name: " value={request.Title} />
+        <DottedLine
+          label="Employee no."
+          value={formatPdfValue('Company_x0020_No', request.Company_x0020_No, formatValue)}
+        />
+        <View style={styles.inlineRow}>
+          <Text style={styles.inlineLabel}>Job Title: </Text>
+          <Text style={styles.inlineValue} />
+          <Text style={styles.inlineLabel}> Department</Text>
+          <Text style={styles.inlineValue}>{request.Department?.Title || ''}</Text>
+        </View>
+        <DottedLine
+          label="Reason for Separation (Resignation/ Termination/Contract End etc.,) "
+          value={formatPdfValue('Remarks', request.Remarks, formatValue)}
+        />
+        <DottedLine
+          label="Last date on duty: "
+          value={formatPdfValue('Date', request.Date, formatValue)}
+        />
+
+        <Text style={styles.contactsTitle}>Employee contacts :</Text>
+        <View style={styles.contactTable}>
+          <View style={[styles.contactRow, styles.contactRowDivider]}>
+            <Text style={styles.contactCell}>
+              Mobile No:{' '}
+              {formatPdfValue('Mobile_x0020_Number', request.Mobile_x0020_Number, formatValue)}
+            </Text>
+            <Text style={styles.contactCellLast}>
+              Personal Email: {formatPdfValue('Email', request.Email, formatValue)}
+            </Text>
+          </View>
+          <View style={styles.contactRow}>
+            <Text style={styles.contactCell}>P. O. Box:</Text>
+            <Text style={styles.contactCellLast}>Physical Address:</Text>
           </View>
         </View>
       </View>
 
-      {sections.map(section => {
-        const assignedApprover = ((request[section.approverField] as string) || '').trim();
-        if (!assignedApprover) return undefined;
+      <Text style={styles.partBTitle}>PART B: FUNCTIONAL CLEARANCE</Text>
+
+      {sectionOrder.map((roleTitle, index) => {
+        const section = sections.find(s => s.roleTitle === roleTitle);
+        if (!section) return undefined;
+
+        const hiddenFields = hiddenFieldsByRole[roleTitle] || new Set<string>();
+        const extraFields = (sectionExtraFields[roleTitle] || []).filter(
+          extra => !hiddenFields.has(extra.field as string)
+        );
+        const comments = formatPdfValue(
+          section.commentsField,
+          request[section.commentsField],
+          formatValue
+        );
 
         return (
-          <View key={`pdf-${section.roleTitle}`} style={styles.card}>
-            <Text style={styles.cardTitle}>{section.label}</Text>
-            <View style={styles.cardBody}>
-              <View style={styles.grid}>
-                <View style={styles.gridItem}>
-                  <Text style={styles.label}>Assigned Approver</Text>
-                  <Text style={styles.value}>{assignedApprover}</Text>
-                </View>
-                <View style={styles.gridItem}>
-                  <Text style={styles.label}>Status</Text>
-                  <Text style={styles.value}>
-                    {formatValue(section.statusField, request[section.statusField])}
-                  </Text>
-                </View>
-                <View style={styles.gridItem}>
-                  <Text style={styles.label}>Comments</Text>
-                  <Text style={styles.value}>
-                    {formatValue(section.commentsField, request[section.commentsField])}
-                  </Text>
-                </View>
-                {(sectionExtraFields[section.roleTitle] || []).map(extra => (
-                  <View
-                    key={`pdf-${section.roleTitle}-${extra.field as string}`}
-                    style={styles.gridItem}
-                  >
-                    <Text style={styles.label}>{extra.label}</Text>
-                    <Text style={styles.value}>
-                      {formatValue(extra.field, request[extra.field])}
-                    </Text>
-                  </View>
-                ))}
-              </View>
+          <View key={`form-section-${roleTitle}`} style={styles.clearanceSection}>
+            <View style={styles.sectionHeadingRow}>
+              <Text style={styles.sectionNumber}>{index + 1}.</Text>
+              <Text style={styles.sectionHeading}>
+                {sectionTitleByRole[roleTitle] || section.label}
+              </Text>
             </View>
+
+            {extraFields.map(extra => {
+              const label =
+                labelOverrides[roleTitle]?.[extra.field as string] ||
+                extra.label.replace(/\.$/, '');
+              return (
+                <BulletLine
+                  key={`form-line-${roleTitle}-${extra.field as string}`}
+                  label={label}
+                  value={formatPdfValue(extra.field, request[extra.field], formatValue)}
+                />
+              );
+            })}
+            <BulletLine label="Remarks" value={comments} />
+            {roleTitle !== 'Line Manager' && <SignatureRow />}
           </View>
         );
       })}
+
+      <View style={styles.confirmationBlock}>
+        <Text style={styles.partTitle}>PART C: CONFIRMATION &amp; SIGNATURES</Text>
+        <View style={styles.confirmationRow}>
+          <Text style={styles.confirmationNumber}>i.</Text>
+          <Text style={styles.inlineLabel}>Employee Name</Text>
+          <Text style={styles.inlineValue}>{request.Title}</Text>
+          <Text style={styles.inlineLabel}>Signature/Date</Text>
+          <Text style={styles.inlineValue} />
+        </View>
+        <View style={styles.confirmationRow}>
+          <Text style={styles.confirmationNumber}>ii.</Text>
+          <Text style={styles.inlineLabel}>HR Data Clerk (Records)</Text>
+          <Text style={styles.inlineValue} />
+          <Text style={styles.inlineLabel}>Signature/ Date</Text>
+          <Text style={styles.inlineValue} />
+        </View>
+      </View>
     </Page>
   </Document>
 );

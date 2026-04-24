@@ -60,24 +60,35 @@ export interface IRequest {
   Files_x0020_Manuals: string;
   Tools_x0020_Keys: string;
   Company_x0020_Assets: string;
+  WhatsApp_x0020_Removal: string;
+  Hand_x0020_over_x0020_note: string;
   // Other approver extra fields
   Sales_x0020_Deductions: string;
   Loan_x0020_Cleared: string;
   Employee_x0020_Housed: string;
   Car_x0020_Keys: string;
   Fuel_x0020_Card: string;
+  Fuel_x0020_Card_x0020_Returned: string;
+  Company_x0020_Car_x0020_Keys: string;
   Medical_x0020_Loan: string;
   Medical_x0020_Card: string;
+  Uniform_x0020_PPE: string;
   Credit_x0020_Card: string;
   Cash_x0020_Advances: string;
   Deleted_x0020_Concur: string;
   Card_x0020_Deactivated: string;
+  Free_x0020_Issue: string;
+  Staff_x0020_ID: string;
+  Medical_x0020_Cards: string;
   Exit_x0020_Interview_x0020_Signe: string;
   Save_x0020_Option: string;
   Exit_x0020_Interview: string;
   JML_x0020_Reference_x0020_No: string;
   Sap_x0020_Reference_x0020_No: string;
   Deactivated_x0020_Voice_x0020_Da: string;
+  Laptop_x0020_Accessories: string;
+  Phone_x0020_Accessories: string;
+  Mobile_x0020_Recharge: string;
   Software_x0020_Cleared: string;
   Hardware_x0020_Cleared: string;
   Laptop_x0020_Returned: string;
@@ -102,6 +113,16 @@ export interface IRequest {
   HR_x0020_Status: string;
   DBS_x0020_Comments: string;
   DBS_x0020_Status: string;
+  // Reroute reporting fields
+  Rerouted: string;
+  ReroutedBy?: {
+    Id: number;
+    Title: string;
+    EMail?: string;
+  };
+  ReroutedFrom: string;
+  ReroutedTo: string;
+  RerouteReason: string;
   // Status
   Status: string;
   // Metadata
@@ -189,24 +210,35 @@ export interface IRequestUpdate {
   Files_x0020_Manuals?: string;
   Tools_x0020_Keys?: string;
   Company_x0020_Assets?: string;
+  WhatsApp_x0020_Removal?: string;
+  Hand_x0020_over_x0020_note?: string;
   // Other approver extra fields
   Sales_x0020_Deductions?: string;
   Loan_x0020_Cleared?: string;
   Employee_x0020_Housed?: string;
   Car_x0020_Keys?: string;
   Fuel_x0020_Card?: string;
+  Fuel_x0020_Card_x0020_Returned?: string;
+  Company_x0020_Car_x0020_Keys?: string;
   Medical_x0020_Loan?: string;
   Medical_x0020_Card?: string;
+  Uniform_x0020_PPE?: string;
   Credit_x0020_Card?: string;
   Cash_x0020_Advances?: string;
   Deleted_x0020_Concur?: string;
   Card_x0020_Deactivated?: string;
+  Free_x0020_Issue?: string;
+  Staff_x0020_ID?: string;
+  Medical_x0020_Cards?: string;
   Exit_x0020_Interview_x0020_Signe?: string;
   Save_x0020_Option?: string;
   Exit_x0020_Interview?: string;
   JML_x0020_Reference_x0020_No?: string;
   Sap_x0020_Reference_x0020_No?: string;
   Deactivated_x0020_Voice_x0020_Da?: string;
+  Laptop_x0020_Accessories?: string;
+  Phone_x0020_Accessories?: string;
+  Mobile_x0020_Recharge?: string;
   Software_x0020_Cleared?: string;
   Hardware_x0020_Cleared?: string;
   Laptop_x0020_Returned?: string;
@@ -231,6 +263,11 @@ export interface IRequestUpdate {
   HR_x0020_Status?: string;
   DBS_x0020_Comments?: string;
   DBS_x0020_Status?: string;
+  Rerouted?: string;
+  ReroutedById?: number;
+  ReroutedFrom?: string;
+  ReroutedTo?: string;
+  RerouteReason?: string;
   Status?: string;
 }
 
@@ -275,23 +312,34 @@ const SELECT_FIELDS = [
   'Files_x0020_Manuals',
   'Tools_x0020_Keys',
   'Company_x0020_Assets',
+  'WhatsApp_x0020_Removal',
+  'Hand_x0020_over_x0020_note',
   'Sales_x0020_Deductions',
   'Loan_x0020_Cleared',
   'Employee_x0020_Housed',
   'Car_x0020_Keys',
   'Fuel_x0020_Card',
+  'Fuel_x0020_Card_x0020_Returned',
+  'Company_x0020_Car_x0020_Keys',
   'Medical_x0020_Loan',
   'Medical_x0020_Card',
+  'Uniform_x0020_PPE',
   'Credit_x0020_Card',
   'Cash_x0020_Advances',
   'Deleted_x0020_Concur',
   'Card_x0020_Deactivated',
+  'Free_x0020_Issue',
+  'Staff_x0020_ID',
+  'Medical_x0020_Cards',
   'Exit_x0020_Interview_x0020_Signe',
   'Save_x0020_Option',
   'Exit_x0020_Interview',
   'JML_x0020_Reference_x0020_No',
   'Sap_x0020_Reference_x0020_No',
   'Deactivated_x0020_Voice_x0020_Da',
+  'Laptop_x0020_Accessories',
+  'Phone_x0020_Accessories',
+  'Mobile_x0020_Recharge',
   'Software_x0020_Cleared',
   'Hardware_x0020_Cleared',
   'Laptop_x0020_Returned',
@@ -315,9 +363,126 @@ const SELECT_FIELDS = [
   'HR_x0020_Status',
   'DBS_x0020_Comments',
   'DBS_x0020_Status',
+  'Rerouted',
+  'ReroutedBy/Id',
+  'ReroutedBy/Title',
+  'ReroutedBy/EMail',
+  'ReroutedFrom',
+  'ReroutedTo',
+  'RerouteReason',
   'Status',
   'Created',
   'Modified',
+];
+
+// Minimal fields needed by My Requests page (kept short to avoid URL length limits)
+const MY_REQUESTS_SELECT_FIELDS = [
+  'Id',
+  'Title',
+  'Email',
+  'Business_x0020_UnitId',
+  'Business_x0020_Unit/Title',
+  'DepartmentId',
+  'Department/Title',
+  'Company_x0020_No',
+  'Mobile_x0020_Number',
+  'Country',
+  'Date',
+  'Remarks',
+  'Line_x0020_Manager_x0020_Approve',
+  'Staff_x0020_Shop_x0020_Approver',
+  'Sacco_x0020_Approver',
+  'Facilities_x0020_Approver',
+  'Clinic_x0020_Approver',
+  'T_x0020__x0026__x0020_E_x0020_Ap',
+  'Finance_x0020_Approver',
+  'Security_x0020_Approver',
+  'HR_x0020_Business_x0020_Partner_',
+  'DBS_x0020_Approver',
+  'Status',
+  'Created',
+];
+
+// Fields needed by Approvals and HR Advisors screens
+const APPROVALS_REQUESTS_SELECT_FIELDS = [
+  'Id',
+  'Title',
+  'Email',
+  'Business_x0020_UnitId',
+  'Business_x0020_Unit/Id',
+  'Business_x0020_Unit/Title',
+  'DepartmentId',
+  'Department/Id',
+  'Department/Title',
+  'Date',
+  'Remarks',
+  'Line_x0020_Manager_x0020_Approve',
+  'Staff_x0020_Shop_x0020_Approver',
+  'Sacco_x0020_Approver',
+  'Facilities_x0020_Approver',
+  'Clinic_x0020_Approver',
+  'T_x0020__x0026__x0020_E_x0020_Ap',
+  'Finance_x0020_Approver',
+  'Security_x0020_Approver',
+  'HR_x0020_Business_x0020_Partner_',
+  'DBS_x0020_Approver',
+  'Line_x0020_Manager_x0020_Comment',
+  'Line_x0020_Manager_x0020_Status',
+  'Staff_x0020_Comments',
+  'Staff_x0020_Status',
+  'Sacco_x0020_Comments',
+  'Sacco_x0020_Status',
+  'Facilities_x0020_Comments',
+  'Facilities_x0020_Status',
+  'Clinic_x0020_Comments',
+  'Clinic_x0020_Status',
+  'T_x0026_E_x0020_Comments',
+  'T_x0026_E_x0020_Status',
+  'Finance_x0020_Comments',
+  'Finance_x0020_Status',
+  'Security_x0020_Comments',
+  'Security_x0020_Status',
+  'HR_x0020_Comments',
+  'HR_x0020_Status',
+  'DBS_x0020_Comments',
+  'DBS_x0020_Status',
+  'JML_x0020_Date',
+  'Files_x0020_Manuals',
+  'Tools_x0020_Keys',
+  'Company_x0020_Assets',
+  'WhatsApp_x0020_Removal',
+  'Hand_x0020_over_x0020_note',
+  'Sales_x0020_Deductions',
+  'Loan_x0020_Cleared',
+  'Employee_x0020_Housed',
+  'Car_x0020_Keys',
+  'Fuel_x0020_Card',
+  'Fuel_x0020_Card_x0020_Returned',
+  'Company_x0020_Car_x0020_Keys',
+  'Medical_x0020_Loan',
+  'Medical_x0020_Card',
+  'Uniform_x0020_PPE',
+  'Credit_x0020_Card',
+  'Cash_x0020_Advances',
+  'Deleted_x0020_Concur',
+  'Card_x0020_Deactivated',
+  'Free_x0020_Issue',
+  'Staff_x0020_ID',
+  'Medical_x0020_Cards',
+  'Exit_x0020_Interview_x0020_Signe',
+  'Save_x0020_Option',
+  'Exit_x0020_Interview',
+  'JML_x0020_Reference_x0020_No',
+  'Sap_x0020_Reference_x0020_No',
+  'Deactivated_x0020_Voice_x0020_Da',
+  'Laptop_x0020_Accessories',
+  'Phone_x0020_Accessories',
+  'Mobile_x0020_Recharge',
+  'Software_x0020_Cleared',
+  'Hardware_x0020_Cleared',
+  'Laptop_x0020_Returned',
+  'Status',
+  'Created',
 ];
 
 /**
@@ -329,7 +494,7 @@ export const getRequests = async (): Promise<IRequest[]> => {
     const sp = getSP();
     const items = await sp.web.lists
       .getByTitle(LIST_NAME)
-      .items.select(...SELECT_FIELDS)
+      .items.select(...APPROVALS_REQUESTS_SELECT_FIELDS)
       .expand('Business_x0020_Unit', 'Department')
       .orderBy('Created', false)();
 
@@ -349,7 +514,7 @@ export const getMyRequests = async (): Promise<IRequest[]> => {
     const currentUser = await sp.web.currentUser.select('Id')();
     const items = await sp.web.lists
       .getByTitle(LIST_NAME)
-      .items.select(...SELECT_FIELDS)
+      .items.select(...MY_REQUESTS_SELECT_FIELDS)
       .expand('Business_x0020_Unit', 'Department')
       .filter(`AuthorId eq ${currentUser.Id}`)
       .orderBy('Created', false)();
@@ -371,7 +536,7 @@ export const getRequestById = async (id: number): Promise<IRequest> => {
       .getByTitle(LIST_NAME)
       .items.getById(id)
       .select(...SELECT_FIELDS)
-      .expand('Business_x0020_Unit', 'Department')();
+      .expand('Business_x0020_Unit', 'Department', 'ReroutedBy')();
 
     return item as IRequest;
   } catch (error) {

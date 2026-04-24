@@ -56,6 +56,8 @@ interface IApprovalRoleConfig {
   commentsField: keyof IRequest;
   /** Field for approval status */
   statusField: keyof IRequest;
+  /** Field on Request item that stores assigned approver email */
+  emailField?: keyof IRequest;
 }
 
 const APPROVAL_ROLES: IApprovalRoleConfig[] = [
@@ -65,41 +67,31 @@ const APPROVAL_ROLES: IApprovalRoleConfig[] = [
     approverField: 'Line_x0020_Manager_x0020_Approve',
     commentsField: 'Line_x0020_Manager_x0020_Comment',
     statusField: 'Line_x0020_Manager_x0020_Status',
+    emailField: 'Line_x0020_Manager_x0020_Email',
   },
   {
-    label: 'Staff Shop',
-    roleTitle: 'Staff Shop Approver',
+    label: 'Fleet',
+    roleTitle: 'Fleet Approver',
     approverField: 'Staff_x0020_Shop_x0020_Approver',
     commentsField: 'Staff_x0020_Comments',
     statusField: 'Staff_x0020_Status',
+    emailField: 'Staff_x0020_Shop_x0020_Email',
   },
   {
-    label: 'Sacco',
+    label: 'Saccos',
     roleTitle: 'Sacco Approver',
     approverField: 'Sacco_x0020_Approver',
     commentsField: 'Sacco_x0020_Comments',
     statusField: 'Sacco_x0020_Status',
+    emailField: 'Sacco_x0020_Email',
   },
   {
-    label: 'Facilities',
-    roleTitle: 'Facilities Approver',
-    approverField: 'Facilities_x0020_Approver',
-    commentsField: 'Facilities_x0020_Comments',
-    statusField: 'Facilities_x0020_Status',
-  },
-  {
-    label: 'Clinic',
-    roleTitle: 'Clinic Approver',
+    label: 'Health & Safety',
+    roleTitle: 'Health & Safety Approver',
     approverField: 'Clinic_x0020_Approver',
     commentsField: 'Clinic_x0020_Comments',
     statusField: 'Clinic_x0020_Status',
-  },
-  {
-    label: 'T & E',
-    roleTitle: 'T & E Approver',
-    approverField: 'T_x0020__x0026__x0020_E_x0020_Ap',
-    commentsField: 'T_x0026_E_x0020_Comments',
-    statusField: 'T_x0026_E_x0020_Status',
+    emailField: 'Clinic_x0020_Email',
   },
   {
     label: 'Finance',
@@ -107,6 +99,7 @@ const APPROVAL_ROLES: IApprovalRoleConfig[] = [
     approverField: 'Finance_x0020_Approver',
     commentsField: 'Finance_x0020_Comments',
     statusField: 'Finance_x0020_Status',
+    emailField: 'Finance_x0020_Email',
   },
   {
     label: 'Security',
@@ -114,13 +107,15 @@ const APPROVAL_ROLES: IApprovalRoleConfig[] = [
     approverField: 'Security_x0020_Approver',
     commentsField: 'Security_x0020_Comments',
     statusField: 'Security_x0020_Status',
+    emailField: 'Security_x0020_Email',
   },
   {
-    label: 'HR Business Partner',
-    roleTitle: 'HR Business Partner Approver',
+    label: 'HR Approver',
+    roleTitle: 'HR Approver',
     approverField: 'HR_x0020_Business_x0020_Partner_',
     commentsField: 'HR_x0020_Comments',
     statusField: 'HR_x0020_Status',
+    emailField: 'HR_x0020_Email',
   },
   {
     label: 'DBS',
@@ -128,17 +123,16 @@ const APPROVAL_ROLES: IApprovalRoleConfig[] = [
     approverField: 'DBS_x0020_Approver',
     commentsField: 'DBS_x0020_Comments',
     statusField: 'DBS_x0020_Status',
+    emailField: 'DBS_x0020_Email',
   },
 ];
 
 // Roles that can approve in parallel before HR
 const PRE_HR_ROLE_TITLES = new Set([
   'Line Manager',
-  'Staff Shop Approver',
+  'Fleet Approver',
   'Sacco Approver',
-  'Facilities Approver',
-  'Clinic Approver',
-  'T & E Approver',
+  'Health & Safety Approver',
   'Finance Approver',
   'Security Approver',
 ]);
@@ -160,35 +154,39 @@ const ROLE_EXTRA_FIELDS: Record<string, IRoleExtraFieldConfig[]> = {
     { field: 'Files_x0020_Manuals', label: 'Files & Manuals', type: 'yesno' },
     { field: 'Tools_x0020_Keys', label: 'Work Tools & Office Keys', type: 'yesno' },
     { field: 'Company_x0020_Assets', label: 'Company Assets Returned', type: 'yesno' },
-  ],
-  'Staff Shop Approver': [
-    { field: 'Sales_x0020_Deductions', label: 'Sales Deductions', type: 'yesno' },
-  ],
-  'Sacco Approver': [{ field: 'Loan_x0020_Cleared', label: 'Loan Cleared', type: 'yesno' }],
-  'Facilities Approver': [
-    { field: 'Employee_x0020_Housed', label: 'Employee Housed', type: 'yesno' },
-    { field: 'Car_x0020_Keys', label: 'Company Car Keys Returned', type: 'yesno' },
-    { field: 'Fuel_x0020_Card', label: 'Fuel Card Returned', type: 'yesno' },
-  ],
-  'Clinic Approver': [
-    { field: 'Medical_x0020_Loan', label: 'Medical Loan', type: 'text' },
-    { field: 'Medical_x0020_Card', label: 'Medical Card(S) Deactivated & Returned', type: 'yesno' },
-  ],
-  'Finance Approver': [
-    { field: 'Credit_x0020_Card', label: 'P/Credit Card Returned', type: 'yesno' },
-    { field: 'Cash_x0020_Advances', label: 'Cash Advances (If Applicable)', type: 'text' },
-    { field: 'Deleted_x0020_Concur', label: 'Deleted From Concur', type: 'yesno' },
-  ],
-  'Security Approver': [
-    { field: 'Card_x0020_Deactivated', label: 'Staff Card Deactivated & Returned', type: 'yesno' },
-  ],
-  'HR Business Partner Approver': [
     {
-      field: 'Exit_x0020_Interview_x0020_Signe',
-      label: 'Exit Interview Documented & Signed',
+      field: 'WhatsApp_x0020_Removal',
+      label: 'Removal from all company WhatsApp groups',
       type: 'yesno',
     },
-    { field: 'Save_x0020_Option', label: 'Share Save Option', type: 'yesno' },
+    { field: 'Hand_x0020_over_x0020_note', label: 'Hand over note', type: 'yesno' },
+  ],
+  'Fleet Approver': [
+    { field: 'Fuel_x0020_Card_x0020_Returned', label: 'Fuel Card Returned', type: 'yesno' },
+    {
+      field: 'Company_x0020_Car_x0020_Keys',
+      label: 'Company car/ Leased vehicle hand over/ Keys',
+      type: 'yesno',
+    },
+  ],
+  'Sacco Approver': [
+    { field: 'Loan_x0020_Cleared', label: 'SACCOS loan/dues clearance', type: 'yesno' },
+  ],
+  'Health & Safety Approver': [
+    { field: 'Uniform_x0020_PPE', label: 'Uniform/PPE/Others', type: 'yesno' },
+  ],
+  'Finance Approver': [
+    // { field: 'Credit_x0020_Card', label: 'P/Credit Card Returned', type: 'yesno' },
+    { field: 'Cash_x0020_Advances', label: 'Loans/Cash Advances (If any)', type: 'text' },
+    { field: 'Deleted_x0020_Concur', label: 'Deleted From Concur/Corp card', type: 'yesno' },
+  ],
+  'Security Approver': [
+    { field: 'Card_x0020_Deactivated', label: 'Biometric access disabled', type: 'yesno' },
+  ],
+  'HR Approver': [
+    { field: 'Free_x0020_Issue', label: 'Free Issue/Empty Crate', type: 'yesno' },
+    { field: 'Staff_x0020_ID', label: 'Staff ID', type: 'text' },
+    { field: 'Medical_x0020_Cards', label: 'Medical cards', type: 'yesno' },
     { field: 'Exit_x0020_Interview', label: 'Have You Attended An Exit Interview?', type: 'yesno' },
   ],
   'DBS Approver': [
@@ -197,11 +195,9 @@ const ROLE_EXTRA_FIELDS: Record<string, IRoleExtraFieldConfig[]> = {
     { field: 'Software_x0020_Cleared', label: 'Software Cleared', type: 'yesno' },
     { field: 'Hardware_x0020_Cleared', label: 'Hardware Cleared', type: 'yesno' },
     { field: 'Laptop_x0020_Returned', label: 'Laptop Returned', type: 'yesno' },
-    {
-      field: 'Deactivated_x0020_Voice_x0020_Da',
-      label: 'Deactivated Voice & Data Bundles',
-      type: 'yesno',
-    },
+    { field: 'Laptop_x0020_Accessories', label: 'Laptop accessories', type: 'yesno' },
+    { field: 'Phone_x0020_Accessories', label: 'Phone/ Accessories returned', type: 'yesno' },
+    { field: 'Mobile_x0020_Recharge', label: 'Mobile recharge cessation', type: 'yesno' },
   ],
 };
 
@@ -295,14 +291,18 @@ const useStyles = makeStyles({
     display: 'flex',
     flexDirection: 'column',
     gap: tokens.spacingVerticalM,
-    paddingBottom: tokens.spacingVerticalL,
+    padding: tokens.spacingHorizontalM,
+    borderRadius: tokens.borderRadiusMedium,
+    border: `1px solid ${tokens.colorNeutralStroke2}`,
+    backgroundColor: tokens.colorNeutralBackground1,
   },
   detailGrid: {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
-    gap: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalXL}`,
+    gap: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalXL}`,
   },
   detailLabel: {
+    display: 'block',
     fontSize: tokens.fontSizeBase200,
     color: tokens.colorNeutralForeground3,
     fontWeight: tokens.fontWeightSemibold,
@@ -310,8 +310,11 @@ const useStyles = makeStyles({
     letterSpacing: '0.5px',
   },
   detailValue: {
+    display: 'block',
+    marginTop: tokens.spacingVerticalXXS,
     fontSize: tokens.fontSizeBase300,
     color: tokens.colorNeutralForeground1,
+    fontWeight: tokens.fontWeightSemibold,
   },
   divider: {
     borderTop: `1px solid ${tokens.colorNeutralStroke2}`,
@@ -338,8 +341,21 @@ const useStyles = makeStyles({
   },
   lineManagerFieldGrid: {
     display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
+    gridTemplateColumns: 'minmax(0, 1fr) minmax(0, 1fr)',
     gap: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+    '> *': {
+      minWidth: 0,
+      display: 'flex',
+      flexDirection: 'column',
+      justifyContent: 'flex-start',
+    },
+    // Keep controls aligned when some labels wrap to multiple lines.
+    '> * label': {
+      minHeight: '44px',
+      display: 'flex',
+      alignItems: 'flex-end',
+      lineHeight: '1.3',
+    },
   },
   lineManagerSelect: {
     width: '100%',
@@ -351,6 +367,7 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground1,
     color: tokens.colorNeutralForeground1,
     outline: 'none',
+    boxSizing: 'border-box' as const,
   },
   backButton: {
     marginBottom: tokens.spacingVerticalM,
@@ -461,6 +478,7 @@ export const ApprovalsPage: React.FC = () => {
 
   // Current user
   const [currentUserName, setCurrentUserName] = React.useState('');
+  const [currentUserEmail, setCurrentUserEmail] = React.useState('');
 
   // UI state
   const [selectedRoleIdx, setSelectedRoleIdx] = React.useState(0);
@@ -496,6 +514,7 @@ export const ApprovalsPage: React.FC = () => {
       ]);
 
       setCurrentUserName(currentUser.Title);
+      setCurrentUserEmail((currentUser.Email || '').toLowerCase());
       setAllRequests(requests);
 
       // Determine if user is exempt (Admin/HR Advisor only)
@@ -518,15 +537,8 @@ export const ApprovalsPage: React.FC = () => {
       if (userIsExempt) {
         setVisibleRoles(APPROVAL_ROLES);
       } else {
-        // Otherwise only show tabs for roles the user has been assigned as approver
-        const userRoleTitles = new Set(
-          userApproverEntries.map((a: IApprover) => a.Role?.Title).filter(Boolean) as string[]
-        );
-
-        const userVisibleRoles = APPROVAL_ROLES.filter(
-          role => role.roleTitle === 'Line Manager' || userRoleTitles.has(role.roleTitle)
-        );
-        setVisibleRoles(userVisibleRoles);
+        // For non-admin users, role tabs are later narrowed by request-level assignment.
+        setVisibleRoles(APPROVAL_ROLES);
       }
     } catch (err) {
       console.error('Error loading approvals data:', err);
@@ -558,6 +570,23 @@ export const ApprovalsPage: React.FC = () => {
     []
   );
 
+  const isCurrentUserAssignedToRole = React.useCallback(
+    (request: IRequest, role: IApprovalRoleConfig): boolean => {
+      if (isExemptUser) return true;
+      if (!currentUserEmail) return false;
+
+      const assignedApproverEmail = role.emailField ? String(request[role.emailField] || '') : '';
+      if (assignedApproverEmail.trim()) {
+        return assignedApproverEmail.toLowerCase() === currentUserEmail;
+      }
+
+      // Fallback for legacy records that may not have role email populated yet.
+      const assignedApproverName = String(request[role.approverField] || '');
+      return assignedApproverName.trim().toLowerCase() === currentUserName.toLowerCase();
+    },
+    [isExemptUser, currentUserEmail, currentUserName]
+  );
+
   // Workflow rule:
   // 1) Pre-HR approvers can act in parallel.
   // 2) HR can act only after all assigned pre-HR approvers are Approved.
@@ -566,7 +595,7 @@ export const ApprovalsPage: React.FC = () => {
     (request: IRequest, role: IApprovalRoleConfig): boolean => {
       if (!isRoleAssignedOnRequest(request, role)) return false;
 
-      if (role.roleTitle === 'HR Business Partner Approver') {
+      if (role.roleTitle === 'HR Approver') {
         for (const preRole of APPROVAL_ROLES) {
           if (!PRE_HR_ROLE_TITLES.has(preRole.roleTitle)) continue;
           if (!isRoleAssignedOnRequest(request, preRole)) continue;
@@ -578,7 +607,7 @@ export const ApprovalsPage: React.FC = () => {
       }
 
       if (role.roleTitle === 'DBS Approver') {
-        const hrRole = APPROVAL_ROLES.find(r => r.roleTitle === 'HR Business Partner Approver');
+        const hrRole = APPROVAL_ROLES.find(r => r.roleTitle === 'HR Approver');
         if (!hrRole) return false;
         if (!isRoleAssignedOnRequest(request, hrRole)) return false;
         return getNormalizedRoleStatus(request, hrRole) === 'Approved';
@@ -595,15 +624,10 @@ export const ApprovalsPage: React.FC = () => {
     return visibleRoles.filter(role =>
       allRequests.some(req => {
         if (!isRoleActionAvailable(req, role)) return false;
-
-        const assignedApprover = (req[role.approverField] as string) || '';
-        if (!isExemptUser && assignedApprover.toLowerCase() !== currentUserName.toLowerCase()) {
-          return false;
-        }
+        if (!isCurrentUserAssignedToRole(req, role)) return false;
 
         const roleStatus = getNormalizedRoleStatus(req, role);
-        const isHrOrDbsRole =
-          role.roleTitle === 'HR Business Partner Approver' || role.roleTitle === 'DBS Approver';
+        const isHrOrDbsRole = role.roleTitle === 'HR Approver' || role.roleTitle === 'DBS Approver';
 
         // HR/DBS tabs remain visible once any request reaches their stage.
         if (isHrOrDbsRole) {
@@ -619,7 +643,7 @@ export const ApprovalsPage: React.FC = () => {
     allRequests,
     isExemptUser,
     isRoleActionAvailable,
-    currentUserName,
+    isCurrentUserAssignedToRole,
     getNormalizedRoleStatus,
   ]);
 
@@ -639,14 +663,8 @@ export const ApprovalsPage: React.FC = () => {
       .filter(req => {
         if (!isRoleActionAvailable(req, activeRole)) return false;
 
-        const assignedApprover = (req[activeRole.approverField] as string) || '';
-
-        // Non-admin users only see requests where they are the assigned approver
-        if (!isExemptUser) {
-          if (assignedApprover.toLowerCase() !== currentUserName.toLowerCase()) {
-            return false;
-          }
-        }
+        // Non-admin users only see requests where they are the assigned approver for this role
+        if (!isCurrentUserAssignedToRole(req, activeRole)) return false;
 
         // Filter by approval status for this specific role
         const roleStatus = getNormalizedRoleStatus(req, activeRole);
@@ -677,7 +695,7 @@ export const ApprovalsPage: React.FC = () => {
     statusFilter,
     searchQuery,
     isExemptUser,
-    currentUserName,
+    isCurrentUserAssignedToRole,
     getNormalizedRoleStatus,
     isRoleActionAvailable,
   ]);
@@ -706,11 +724,7 @@ export const ApprovalsPage: React.FC = () => {
     allRequests.forEach(req => {
       if (!isRoleActionAvailable(req, activeRole)) return;
 
-      const assignedApprover = (req[activeRole.approverField] as string) || '';
-
-      if (!isExemptUser) {
-        if (assignedApprover.toLowerCase() !== currentUserName.toLowerCase()) return;
-      }
+      if (!isCurrentUserAssignedToRole(req, activeRole)) return;
       const roleStatus = getNormalizedRoleStatus(req, activeRole);
       if (roleStatus === 'Pending') {
         counts.Pending++;
@@ -724,8 +738,7 @@ export const ApprovalsPage: React.FC = () => {
   }, [
     allRequests,
     activeRole,
-    isExemptUser,
-    currentUserName,
+    isCurrentUserAssignedToRole,
     getNormalizedRoleStatus,
     isRoleActionAvailable,
   ]);

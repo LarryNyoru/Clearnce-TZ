@@ -25,6 +25,7 @@ export interface INavigationProps {
   selectedNav: NavItem;
   onNavChange: (nav: NavItem) => void;
   approvalCount?: number;
+  visibleNavItems?: NavItem[];
 }
 
 const useStyles = makeStyles({
@@ -74,6 +75,7 @@ export const Navigation: React.FC<INavigationProps> = ({
   selectedNav,
   onNavChange,
   approvalCount = 0,
+  visibleNavItems,
 }) => {
   const styles = useStyles();
 
@@ -98,9 +100,14 @@ export const Navigation: React.FC<INavigationProps> = ({
     { key: 'settings', label: 'Settings', icon: <SettingsIcon className={styles.navIcon} /> },
   ];
 
+  const allowedItems = new Set<NavItem>(
+    visibleNavItems && visibleNavItems.length > 0 ? visibleNavItems : ['myRequests']
+  );
+  const filteredNavItems = navItems.filter(item => allowedItems.has(item.key));
+
   return (
     <nav className={styles.nav}>
-      {navItems.map(item => (
+      {filteredNavItems.map(item => (
         <button
           key={item.key}
           className={`${styles.navItem} ${selectedNav === item.key ? styles.navItemActive : ''}`}

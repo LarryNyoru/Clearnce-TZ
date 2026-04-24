@@ -130,6 +130,8 @@ const useStyles = makeStyles({
     borderRadius: tokens.borderRadiusMedium,
     boxShadow: tokens.shadow4,
     overflow: 'hidden',
+    tableLayout: 'fixed',
+    width: '100%',
   },
   tableHeader: {
     backgroundColor: tokens.colorNeutralBackground3,
@@ -140,6 +142,9 @@ const useStyles = makeStyles({
     color: tokens.colorNeutralForeground1,
     padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalM}`,
     borderBottom: `2px solid ${tokens.colorBrandBackground}`,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
   },
   tableRow: {
     borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
@@ -148,6 +153,31 @@ const useStyles = makeStyles({
     padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
     fontSize: tokens.fontSizeBase300,
     color: tokens.colorNeutralForeground1,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap',
+    maxWidth: 0,
+  },
+  colEmployee: {
+    width: '14%',
+  },
+  colEmail: {
+    width: '22%',
+  },
+  colBusinessUnit: {
+    width: '15%',
+  },
+  colDepartment: {
+    width: '13%',
+  },
+  colDate: {
+    width: '12%',
+  },
+  colStatus: {
+    width: '10%',
+  },
+  colActions: {
+    width: '8%',
   },
   viewBtn: {
     minWidth: 'auto',
@@ -238,46 +268,125 @@ const useStyles = makeStyles({
     marginBottom: tokens.spacingVerticalM,
   },
   summaryRoot: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalM,
-  },
-  summaryCard: {
+    backgroundColor: '#ffffff',
+    color: '#000000',
+    padding: '28px 48px 56px',
     border: `1px solid ${tokens.colorNeutralStroke2}`,
-    borderRadius: tokens.borderRadiusMedium,
-    overflow: 'hidden',
-    backgroundColor: tokens.colorNeutralBackground1,
+    boxShadow: tokens.shadow4,
+    fontFamily: 'Georgia, "Times New Roman", serif',
+    lineHeight: 1.4,
   },
-  summaryTitleBar: {
+  summaryFormTitle: {
     display: 'block',
-    backgroundColor: '#6f7984',
-    color: '#ffffff',
-    padding: `${tokens.spacingVerticalM} ${tokens.spacingHorizontalL}`,
-    fontWeight: tokens.fontWeightSemibold,
+    textAlign: 'center',
+    color: '#953735',
+    fontWeight: tokens.fontWeightBold,
+    textDecorationLine: 'underline',
+    fontSize: tokens.fontSizeBase500,
+    marginBottom: tokens.spacingVerticalXL,
+  },
+  summaryIntro: {
+    display: 'block',
+    fontWeight: tokens.fontWeightBold,
+    marginBottom: tokens.spacingVerticalXL,
+    lineHeight: 1.6,
+  },
+  summaryPartTitle: {
+    display: 'block',
+    color: '#953735',
+    fontWeight: tokens.fontWeightBold,
+    textDecorationLine: 'underline',
     fontSize: tokens.fontSizeBase400,
+    marginBottom: tokens.spacingVerticalL,
   },
-  summaryBody: {
-    padding: tokens.spacingHorizontalL,
+  summaryLineRow: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: tokens.spacingHorizontalXXS,
+    marginBottom: tokens.spacingVerticalM,
   },
-  summaryGrid: {
+  summaryLineLabel: {
+    whiteSpace: 'nowrap',
+    color: '#000000',
+  },
+  summaryDottedValue: {
+    flex: 1,
+    minHeight: '20px',
+    borderBottom: '1px dotted #000000',
+    paddingLeft: tokens.spacingHorizontalXS,
+    wordBreak: 'break-word',
+  },
+  summaryContactTitle: {
+    display: 'block',
+    fontWeight: tokens.fontWeightBold,
+    marginTop: tokens.spacingVerticalXXL,
+    marginBottom: tokens.spacingVerticalXS,
+  },
+  summaryContactTable: {
+    border: '1px solid #000000',
+    marginBottom: tokens.spacingVerticalXL,
+  },
+  summaryContactRow: {
     display: 'grid',
     gridTemplateColumns: '1fr 1fr',
-    gap: `${tokens.spacingVerticalL} ${tokens.spacingHorizontalL}`,
+    minHeight: '34px',
+    borderBottom: '1px solid #000000',
+    ':last-child': {
+      borderBottom: 'none',
+    },
   },
-  summaryItem: {
+  summaryContactCell: {
+    padding: `${tokens.spacingVerticalXS} ${tokens.spacingHorizontalS}`,
+    borderRight: '1px solid #000000',
+    ':last-child': {
+      borderRight: 'none',
+    },
+  },
+  summaryClearanceSection: {
+    marginBottom: tokens.spacingVerticalXXL,
+  },
+  summarySectionHeading: {
     display: 'flex',
-    flexDirection: 'column',
-    gap: tokens.spacingVerticalXXS,
-    minWidth: 0,
+    gap: tokens.spacingHorizontalS,
+    color: '#953735',
+    fontWeight: tokens.fontWeightBold,
+    textDecorationLine: 'underline',
+    marginBottom: tokens.spacingVerticalM,
   },
-  summaryLabel: {
-    fontSize: tokens.fontSizeBase300,
-    fontWeight: tokens.fontWeightSemibold,
-    display: 'block',
+  summarySectionNumber: {
+    minWidth: '28px',
+    textAlign: 'right',
   },
-  summaryValue: {
-    display: 'block',
-    wordBreak: 'break-word',
+  summaryBulletRow: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: tokens.spacingHorizontalS,
+    marginLeft: '52px',
+    marginBottom: tokens.spacingVerticalS,
+  },
+  summaryBullet: {
+    width: '12px',
+    color: '#000000',
+  },
+  summaryBulletLabel: {
+    whiteSpace: 'nowrap',
+  },
+  summarySignatureRow: {
+    display: 'flex',
+    justifyContent: 'center',
+    gap: tokens.spacingHorizontalXS,
+    marginTop: tokens.spacingVerticalL,
+    fontWeight: tokens.fontWeightBold,
+  },
+  summaryConfirmation: {
+    marginTop: tokens.spacingVerticalXL,
+  },
+  summaryFooter: {
+    textAlign: 'center',
+    color: '#4f4f4f',
+    fontWeight: tokens.fontWeightBold,
+    marginTop: tokens.spacingVerticalXXL,
+    lineHeight: 1.5,
   },
   pagination: {
     display: 'flex',
@@ -321,15 +430,15 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     commentsField: 'Line_x0020_Manager_x0020_Comment',
   },
   {
-    label: 'Staff Shop Approver',
-    roleTitle: 'Staff Shop Approver',
+    label: 'Fleet Approver',
+    roleTitle: 'Fleet Approver',
     approverField: 'Staff_x0020_Shop_x0020_Approver',
     emailField: 'Staff_x0020_Shop_x0020_Email',
     statusField: 'Staff_x0020_Status',
     commentsField: 'Staff_x0020_Comments',
   },
   {
-    label: 'Sacco Approver',
+    label: 'Saccos Approver',
     roleTitle: 'Sacco Approver',
     approverField: 'Sacco_x0020_Approver',
     emailField: 'Sacco_x0020_Email',
@@ -337,28 +446,12 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     commentsField: 'Sacco_x0020_Comments',
   },
   {
-    label: 'Facilities Approver',
-    roleTitle: 'Facilities Approver',
-    approverField: 'Facilities_x0020_Approver',
-    emailField: 'Facilities_x0020_Email',
-    statusField: 'Facilities_x0020_Status',
-    commentsField: 'Facilities_x0020_Comments',
-  },
-  {
-    label: 'Clinic Approver',
-    roleTitle: 'Clinic Approver',
+    label: 'Health & Safety Approver',
+    roleTitle: 'Health & Safety Approver',
     approverField: 'Clinic_x0020_Approver',
     emailField: 'Clinic_x0020_Email',
     statusField: 'Clinic_x0020_Status',
     commentsField: 'Clinic_x0020_Comments',
-  },
-  {
-    label: 'T & E Approver',
-    roleTitle: 'T & E Approver',
-    approverField: 'T_x0020__x0026__x0020_E_x0020_Ap',
-    emailField: 'T_x0026_E_x0020_Email',
-    statusField: 'T_x0026_E_x0020_Status',
-    commentsField: 'T_x0026_E_x0020_Comments',
   },
   {
     label: 'Finance Approver',
@@ -377,8 +470,8 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     commentsField: 'Security_x0020_Comments',
   },
   {
-    label: 'HR Business Partner Approver',
-    roleTitle: 'HR Business Partner Approver',
+    label: 'HR Approver',
+    roleTitle: 'HR Approver',
     approverField: 'HR_x0020_Business_x0020_Partner_',
     emailField: 'HR_x0020_Email',
     statusField: 'HR_x0020_Status',
@@ -400,29 +493,28 @@ const SECTION_EXTRA_FIELDS: Record<string, ISectionSummaryField[]> = {
     { field: 'Files_x0020_Manuals', label: 'Files & manuals' },
     { field: 'Tools_x0020_Keys', label: 'Work tools & office keys' },
     { field: 'Company_x0020_Assets', label: 'Company assets returned' },
+    { field: 'WhatsApp_x0020_Removal', label: 'Removal from all company WhatsApp groups' },
+    { field: 'Hand_x0020_over_x0020_note', label: 'Hand over note' },
   ],
-  'Staff Shop Approver': [{ field: 'Sales_x0020_Deductions', label: 'Sales deductions' }],
-  'Sacco Approver': [{ field: 'Loan_x0020_Cleared', label: 'Loan cleared' }],
-  'Facilities Approver': [
-    { field: 'Employee_x0020_Housed', label: 'Employee housed' },
-    { field: 'Car_x0020_Keys', label: 'Company car keys returned' },
-    { field: 'Fuel_x0020_Card', label: 'Fuel card returned' },
+  'Fleet Approver': [
+    { field: 'Fuel_x0020_Card_x0020_Returned', label: 'Fuel Card Returned' },
+    {
+      field: 'Company_x0020_Car_x0020_Keys',
+      label: 'Company car/ Leased vehicle hand over/ Keys',
+    },
   ],
-  'Clinic Approver': [
-    { field: 'Medical_x0020_Loan', label: 'Medical loan' },
-    { field: 'Medical_x0020_Card', label: 'Medical card(s) deactivated & returned' },
-  ],
+  'Sacco Approver': [{ field: 'Loan_x0020_Cleared', label: 'SACCOS loan/dues clearance' }],
+  'Health & Safety Approver': [{ field: 'Uniform_x0020_PPE', label: 'Uniform/PPE/Others' }],
   'Finance Approver': [
     { field: 'Credit_x0020_Card', label: 'P/Credit card returned' },
-    { field: 'Cash_x0020_Advances', label: 'Cash advances (if applicable)' },
-    { field: 'Deleted_x0020_Concur', label: 'Deleted from Concur' },
+    { field: 'Cash_x0020_Advances', label: 'Loans/Cash advances (if any)' },
+    { field: 'Deleted_x0020_Concur', label: 'Deleted from Concur/Corp card' },
   ],
-  'Security Approver': [
-    { field: 'Card_x0020_Deactivated', label: 'Staff card deactivated & returned' },
-  ],
-  'HR Business Partner Approver': [
-    { field: 'Exit_x0020_Interview_x0020_Signe', label: 'Exit interview documented & signed' },
-    { field: 'Save_x0020_Option', label: 'Share save option' },
+  'Security Approver': [{ field: 'Card_x0020_Deactivated', label: 'Biometric access disabled' }],
+  'HR Approver': [
+    { field: 'Free_x0020_Issue', label: 'Free Issue/Empty Crate' },
+    { field: 'Staff_x0020_ID', label: 'Staff ID' },
+    { field: 'Medical_x0020_Cards', label: 'Medical cards' },
     { field: 'Exit_x0020_Interview', label: 'Have you attended an exit interview?' },
   ],
   'DBS Approver': [
@@ -431,8 +523,80 @@ const SECTION_EXTRA_FIELDS: Record<string, ISectionSummaryField[]> = {
     { field: 'Software_x0020_Cleared', label: 'Software cleared' },
     { field: 'Hardware_x0020_Cleared', label: 'Hardware cleared' },
     { field: 'Laptop_x0020_Returned', label: 'Laptop returned' },
-    { field: 'Deactivated_x0020_Voice_x0020_Da', label: 'Deactivated voice & data bundles' },
+    { field: 'Laptop_x0020_Accessories', label: 'Laptop accessories' },
+    { field: 'Phone_x0020_Accessories', label: 'Phone/ Accessories returned' },
+    { field: 'Mobile_x0020_Recharge', label: 'Mobile recharge cessation' },
   ],
+};
+
+const SUMMARY_SECTION_ORDER = [
+  'Line Manager',
+  'DBS Approver',
+  'Security Approver',
+  'Finance Approver',
+  'Fleet Approver',
+  'Sacco Approver',
+  'Health & Safety Approver',
+  'HR Approver',
+];
+
+const SUMMARY_SECTION_TITLES: Record<string, string> = {
+  'Line Manager': 'HEAD OF DEPARTMENT/FUNCTIONAL',
+  'DBS Approver': 'INFORMATION SYSTEM- (SERVICE DELIVERY MANAGER)',
+  'Security Approver': 'SECURITY- (SECURITY MANAGER)',
+  'Finance Approver': 'FINANCE',
+  'Fleet Approver': 'Fleet Lead/ Demand Health and Safety Manager',
+  'Sacco Approver': 'SACCOS- (SACCOS LEADERSHIP)',
+  'Health & Safety Approver': 'HEALTH & SAFETY ( HEALTH & SAFETY MANAGER)',
+  'HR Approver': 'HUMAN RESOURCES',
+};
+
+const SUMMARY_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
+  'Line Manager': {
+    JML_x0020_Date: 'Last date as per JML',
+    Tools_x0020_Keys: 'Tools',
+    Company_x0020_Assets: 'Equipment Car/Keys (if applicable)',
+    Hand_x0020_over_x0020_note: 'Hand over note',
+    WhatsApp_x0020_Removal: 'Removal from all company WhatsApp groups',
+  },
+  'DBS Approver': {
+    JML_x0020_Reference_x0020_No: 'JML Reference number',
+    Sap_x0020_Reference_x0020_No: 'SAP Reference number',
+    Software_x0020_Cleared: 'Software cleared',
+    Hardware_x0020_Cleared: 'Hardware cleared',
+    Laptop_x0020_Returned: 'Laptop returned (in good condition)',
+    Laptop_x0020_Accessories: 'Laptop accessories',
+    Phone_x0020_Accessories: 'Phone/ Accessories returned',
+    Mobile_x0020_Recharge: 'Mobile recharge cessation',
+  },
+  'Security Approver': {
+    Card_x0020_Deactivated: 'Biometric access disabled',
+  },
+  'Finance Approver': {
+    Cash_x0020_Advances: 'Loans/Advances',
+    Deleted_x0020_Concur: 'Concur/Corp card',
+  },
+  'Fleet Approver': {
+    Fuel_x0020_Card_x0020_Returned: 'Fuel card',
+    Company_x0020_Car_x0020_Keys: 'Company car/ Leased vehicle hand over/ Keys',
+  },
+  'Sacco Approver': {
+    Loan_x0020_Cleared: 'SACCOS loan/dues clearance',
+  },
+  'Health & Safety Approver': {
+    Uniform_x0020_PPE: 'Uniform/PPE/Others',
+  },
+  'HR Approver': {
+    Exit_x0020_Interview: 'Exit interviews',
+    Free_x0020_Issue: 'Free Issue/Empty Crate',
+    Staff_x0020_ID: 'Staff ID',
+    Medical_x0020_Cards: 'Medical cards',
+  },
+};
+
+const SUMMARY_HIDDEN_FIELDS_BY_ROLE: Record<string, Set<string>> = {
+  'Line Manager': new Set(['Files_x0020_Manuals']),
+  'Finance Approver': new Set(['Credit_x0020_Card']),
 };
 
 export const HRAdvisorsPage: React.FC = () => {
@@ -560,6 +724,11 @@ export const HRAdvisorsPage: React.FC = () => {
     return raw;
   };
 
+  const formatSummaryValue = (field: keyof IRequest, value: unknown): string => {
+    const formatted = formatValue(field, value);
+    return formatted === 'N/A' ? '' : formatted;
+  };
+
   const isRequestFullyApproved = (request: IRequest): boolean => {
     const hasAssignedSection = APPROVER_SECTIONS.some(section =>
       Boolean(((request[section.approverField] as string) || '').trim())
@@ -624,11 +793,22 @@ export const HRAdvisorsPage: React.FC = () => {
     if (!selectedRequest || !rerouteSection || !rerouteTarget) return;
     setIsSubmittingReroute(true);
     try {
+      const sp = getSP();
+      const currentUser = await sp.web.currentUser.select('Id', 'Title')();
       const selectedCandidate = getRerouteCandidates().find(
         a => normalize(a.Title) === normalize(rerouteTarget)
       );
-      const payload: Record<string, string> = {
+      const currentApprover = (
+        (selectedRequest[rerouteSection.approverField] as string) || ''
+      ).trim();
+      const reroutedToEmail = (selectedCandidate?.Email || '').trim();
+      const payload: Record<string, unknown> = {
         [rerouteSection.approverField]: rerouteTarget,
+        Rerouted: 'Yes',
+        ReroutedById: currentUser.Id,
+        ReroutedFrom: currentApprover,
+        ReroutedTo: reroutedToEmail,
+        RerouteReason: rerouteReason.trim(),
       };
       if (rerouteSection.emailField) {
         payload[String(rerouteSection.emailField)] = selectedCandidate?.Email || '';
@@ -642,6 +822,11 @@ export const HRAdvisorsPage: React.FC = () => {
             ? {
                 ...r,
                 [rerouteSection.approverField]: rerouteTarget,
+                Rerouted: 'Yes',
+                ReroutedBy: { Id: currentUser.Id, Title: currentUser.Title || '' },
+                ReroutedFrom: currentApprover,
+                ReroutedTo: reroutedToEmail,
+                RerouteReason: rerouteReason.trim(),
                 ...(rerouteSection.emailField
                   ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
                   : {}),
@@ -654,6 +839,11 @@ export const HRAdvisorsPage: React.FC = () => {
           ? {
               ...prev,
               [rerouteSection.approverField]: rerouteTarget,
+              Rerouted: 'Yes',
+              ReroutedBy: { Id: currentUser.Id, Title: currentUser.Title || '' },
+              ReroutedFrom: currentApprover,
+              ReroutedTo: reroutedToEmail,
+              RerouteReason: rerouteReason.trim(),
               ...(rerouteSection.emailField
                 ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
                 : {}),
@@ -732,39 +922,71 @@ export const HRAdvisorsPage: React.FC = () => {
             <Table className={styles.table}>
               <TableHeader className={styles.tableHeader}>
                 <TableRow>
-                  <TableHeaderCell className={styles.tableHeaderCell}>Employee</TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>Email</TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colEmployee}`}>
+                    Employee
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colEmail}`}>
+                    Email
+                  </TableHeaderCell>
+                  <TableHeaderCell
+                    className={`${styles.tableHeaderCell} ${styles.colBusinessUnit}`}
+                  >
                     Business Unit
                   </TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>Department</TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>Date of Exit</TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>DBS Status</TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>HR Status</TableHeaderCell>
-                  <TableHeaderCell className={styles.tableHeaderCell}>Actions</TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colDepartment}`}>
+                    Department
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colDate}`}>
+                    Date of Exit
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colStatus}`}>
+                    DBS Status
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colStatus}`}>
+                    HR Status
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colActions}`}>
+                    Actions
+                  </TableHeaderCell>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {paginatedRequests.map(req => (
                   <TableRow key={req.Id} className={styles.tableRow}>
-                    <TableCell className={styles.tableCell}>{req.Title}</TableCell>
-                    <TableCell className={styles.tableCell}>{req.Email}</TableCell>
-                    <TableCell className={styles.tableCell}>
+                    <TableCell
+                      className={`${styles.tableCell} ${styles.colEmployee}`}
+                      title={req.Title}
+                    >
+                      {req.Title}
+                    </TableCell>
+                    <TableCell
+                      className={`${styles.tableCell} ${styles.colEmail}`}
+                      title={req.Email}
+                    >
+                      {req.Email}
+                    </TableCell>
+                    <TableCell
+                      className={`${styles.tableCell} ${styles.colBusinessUnit}`}
+                      title={req.Business_x0020_Unit?.Title || 'N/A'}
+                    >
                       {req.Business_x0020_Unit?.Title || 'N/A'}
                     </TableCell>
-                    <TableCell className={styles.tableCell}>
+                    <TableCell
+                      className={`${styles.tableCell} ${styles.colDepartment}`}
+                      title={req.Department?.Title || 'N/A'}
+                    >
                       {req.Department?.Title || 'N/A'}
                     </TableCell>
-                    <TableCell className={styles.tableCell}>
+                    <TableCell className={`${styles.tableCell} ${styles.colDate}`}>
                       {req.Date ? new Date(req.Date).toLocaleDateString() : 'N/A'}
                     </TableCell>
-                    <TableCell className={styles.tableCell}>
+                    <TableCell className={`${styles.tableCell} ${styles.colStatus}`}>
                       {req.DBS_x0020_Status || 'Pending'}
                     </TableCell>
-                    <TableCell className={styles.tableCell}>
+                    <TableCell className={`${styles.tableCell} ${styles.colStatus}`}>
                       {req.HR_x0020_Status || 'Pending'}
                     </TableCell>
-                    <TableCell className={styles.tableCell}>
+                    <TableCell className={`${styles.tableCell} ${styles.colActions}`}>
                       <Button
                         className={styles.viewBtn}
                         appearance="secondary"
@@ -880,90 +1102,159 @@ export const HRAdvisorsPage: React.FC = () => {
 
             {showSummary && isRequestFullyApproved(selectedRequest) ? (
               <div className={styles.summaryRoot}>
-                <div className={styles.summaryCard}>
-                  <Text className={styles.summaryTitleBar}>Employee Details</Text>
-                  <div className={styles.summaryBody}>
-                    <div className={styles.summaryGrid}>
-                      <div className={styles.summaryItem}>
-                        <Text className={styles.summaryLabel}>Name</Text>
-                        <Text className={styles.summaryValue}>{selectedRequest.Title}</Text>
-                      </div>
-                      <div className={styles.summaryItem}>
-                        <Text className={styles.summaryLabel}>Personal Email</Text>
-                        <Text className={styles.summaryValue}>{selectedRequest.Email}</Text>
-                      </div>
-                      <div className={styles.summaryItem}>
-                        <Text className={styles.summaryLabel}>Business Unit</Text>
-                        <Text className={styles.summaryValue}>
-                          {selectedRequest.Business_x0020_Unit?.Title || 'N/A'}
-                        </Text>
-                      </div>
-                      <div className={styles.summaryItem}>
-                        <Text className={styles.summaryLabel}>Department</Text>
-                        <Text className={styles.summaryValue}>
-                          {selectedRequest.Department?.Title || 'N/A'}
-                        </Text>
-                      </div>
-                      <div className={styles.summaryItem}>
-                        <Text className={styles.summaryLabel}>Exit Date</Text>
-                        <Text className={styles.summaryValue}>
-                          {formatValue('Date', selectedRequest.Date)}
-                        </Text>
-                      </div>
-                      <div className={styles.summaryItem}>
-                        <Text className={styles.summaryLabel}>Exit Remarks</Text>
-                        <Text className={styles.summaryValue}>
-                          {formatValue('Remarks', selectedRequest.Remarks)}
-                        </Text>
-                      </div>
+                <Text className={styles.summaryFormTitle}>EXIT CLEARANCE FORM</Text>
+
+                <Text className={styles.summaryIntro}>
+                  This form is to be completed by exiting employee, duly signed off by all relevant
+                  line managers and submitted to the HR department. An employee will receive his/her
+                  final dues on satisfactory completion and submission of the clearance form to the
+                  HR department. Final dues will be paid 21 working days after submission of
+                  completed exit clearance during payroll run.
+                </Text>
+
+                <Text className={styles.summaryPartTitle}>PART A: EMPLOYEE DETAILS</Text>
+
+                <div className={styles.summaryLineRow}>
+                  <Text className={styles.summaryLineLabel}>Employee&apos;s Name:</Text>
+                  <Text className={styles.summaryDottedValue}>{selectedRequest.Title}</Text>
+                  <Text className={styles.summaryLineLabel}>Employee no.</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Company_x0020_No', selectedRequest.Company_x0020_No)}
+                  </Text>
+                </div>
+
+                <div className={styles.summaryLineRow}>
+                  <Text className={styles.summaryLineLabel}>Job Title:</Text>
+                  <Text className={styles.summaryDottedValue} />
+                  <Text className={styles.summaryLineLabel}>Department</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {selectedRequest.Department?.Title || ''}
+                  </Text>
+                </div>
+
+                <div className={styles.summaryLineRow}>
+                  <Text className={styles.summaryLineLabel}>
+                    Reason for Separation (Resignation/ Termination/Contract End etc.,)
+                  </Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Remarks', selectedRequest.Remarks)}
+                  </Text>
+                </div>
+
+                <div className={styles.summaryLineRow}>
+                  <Text className={styles.summaryLineLabel}>Last date on duty:</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Date', selectedRequest.Date)}
+                  </Text>
+                </div>
+
+                <Text className={styles.summaryContactTitle}>Employee contacts :</Text>
+                <div className={styles.summaryContactTable}>
+                  <div className={styles.summaryContactRow}>
+                    <div className={styles.summaryContactCell}>
+                      Mobile No:{' '}
+                      {formatSummaryValue(
+                        'Mobile_x0020_Number',
+                        selectedRequest.Mobile_x0020_Number
+                      )}
                     </div>
+                    <div className={styles.summaryContactCell}>
+                      Personal Email: {formatSummaryValue('Email', selectedRequest.Email)}
+                    </div>
+                  </div>
+                  <div className={styles.summaryContactRow}>
+                    <div className={styles.summaryContactCell}>P. O. Box:</div>
+                    <div className={styles.summaryContactCell}>Physical Address:</div>
                   </div>
                 </div>
 
-                {APPROVER_SECTIONS.map(section => {
-                  const assignedApprover = (
-                    (selectedRequest[section.approverField] as string) || ''
-                  ).trim();
-                  if (!assignedApprover) return undefined;
-                  const sectionStatus = getStatusValue(selectedRequest, section.statusField);
-                  const sectionComments = formatValue(
+                <Text className={styles.summaryPartTitle}>PART B: FUNCTIONAL CLEARANCE</Text>
+
+                {SUMMARY_SECTION_ORDER.map((roleTitle, index) => {
+                  const section = APPROVER_SECTIONS.find(s => s.roleTitle === roleTitle);
+                  if (!section) return undefined;
+
+                  const hiddenFields =
+                    SUMMARY_HIDDEN_FIELDS_BY_ROLE[roleTitle] || new Set<string>();
+                  const extraFields = (SECTION_EXTRA_FIELDS[roleTitle] || []).filter(
+                    extra => !hiddenFields.has(extra.field as string)
+                  );
+                  const sectionComments = formatSummaryValue(
                     section.commentsField,
                     selectedRequest[section.commentsField]
                   );
 
                   return (
-                    <div key={`summary-${section.roleTitle}`} className={styles.summaryCard}>
-                      <Text className={styles.summaryTitleBar}>{section.label}</Text>
-                      <div className={styles.summaryBody}>
-                        <div className={styles.summaryGrid}>
-                          <div className={styles.summaryItem}>
-                            <Text className={styles.summaryLabel}>Assigned Approver</Text>
-                            <Text className={styles.summaryValue}>{assignedApprover}</Text>
-                          </div>
-                          <div className={styles.summaryItem}>
-                            <Text className={styles.summaryLabel}>Status</Text>
-                            <Text className={styles.summaryValue}>{sectionStatus}</Text>
-                          </div>
-                          <div className={styles.summaryItem}>
-                            <Text className={styles.summaryLabel}>Comments</Text>
-                            <Text className={styles.summaryValue}>{sectionComments}</Text>
-                          </div>
-                          {(SECTION_EXTRA_FIELDS[section.roleTitle] || []).map(extra => (
-                            <div
-                              className={styles.summaryItem}
-                              key={`${section.roleTitle}-${extra.field as string}`}
-                            >
-                              <Text className={styles.summaryLabel}>{extra.label}</Text>
-                              <Text className={styles.summaryValue}>
-                                {formatValue(extra.field, selectedRequest[extra.field])}
-                              </Text>
-                            </div>
-                          ))}
-                        </div>
+                    <div
+                      key={`summary-form-${roleTitle}`}
+                      className={styles.summaryClearanceSection}
+                    >
+                      <div className={styles.summarySectionHeading}>
+                        <span className={styles.summarySectionNumber}>{index + 1}.</span>
+                        <span>{SUMMARY_SECTION_TITLES[roleTitle] || section.label}</span>
                       </div>
+
+                      {extraFields.map(extra => {
+                        const label =
+                          SUMMARY_LABEL_OVERRIDES[roleTitle]?.[extra.field as string] ||
+                          extra.label.replace(/\.$/, '');
+                        return (
+                          <div
+                            className={styles.summaryBulletRow}
+                            key={`${roleTitle}-${extra.field as string}`}
+                          >
+                            <span className={styles.summaryBullet}>&bull;</span>
+                            <span className={styles.summaryBulletLabel}>{label}</span>
+                            <span className={styles.summaryDottedValue}>
+                              {formatSummaryValue(extra.field, selectedRequest[extra.field])}
+                            </span>
+                          </div>
+                        );
+                      })}
+
+                      <div className={styles.summaryBulletRow}>
+                        <span className={styles.summaryBullet}>&bull;</span>
+                        <span className={styles.summaryBulletLabel}>Remarks</span>
+                        <span className={styles.summaryDottedValue}>{sectionComments}</span>
+                      </div>
+
+                      {roleTitle !== 'Line Manager' && (
+                        <div className={styles.summarySignatureRow}>
+                          <span>Name.................................................</span>
+                          <span>Signature.............................</span>
+                          <span>Date....................</span>
+                        </div>
+                      )}
                     </div>
                   );
                 })}
+
+                <div className={styles.summaryConfirmation}>
+                  <Text className={styles.summaryPartTitle}>
+                    PART C: CONFIRMATION &amp; SIGNATURES
+                  </Text>
+                  <div className={styles.summaryLineRow}>
+                    <Text className={styles.summaryLineLabel}>i. Employee Name</Text>
+                    <Text className={styles.summaryDottedValue}>{selectedRequest.Title}</Text>
+                    <Text className={styles.summaryLineLabel}>Signature/Date</Text>
+                    <Text className={styles.summaryDottedValue} />
+                  </div>
+                  <div className={styles.summaryLineRow}>
+                    <Text className={styles.summaryLineLabel}>ii. HR Data Clerk (Records)</Text>
+                    <Text className={styles.summaryDottedValue} />
+                    <Text className={styles.summaryLineLabel}>Signature/ Date</Text>
+                    <Text className={styles.summaryDottedValue} />
+                  </div>
+                </div>
+
+                <div className={styles.summaryFooter}>
+                  Serengeti Breweries Ltd | Plot 117/2 Access Road, Nelson Mandela Expressway,
+                  <br />
+                  Chang&apos;ombe Industrial area | P.O.Box 41080, Dar es Salaam, Tanzania | Email:
+                  info.SBL@diageo.com
+                  <br />
+                  Telephone: 0699 114 343
+                </div>
               </div>
             ) : (
               <>
