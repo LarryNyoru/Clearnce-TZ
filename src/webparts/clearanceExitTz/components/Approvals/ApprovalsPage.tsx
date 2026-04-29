@@ -884,6 +884,22 @@ export const ApprovalsPage: React.FC = () => {
               </Text>
             </div>
             <div>
+              <Text className={styles.detailLabel}>Country</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Country || 'N/A'}</Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Location</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Location || 'N/A'}</Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Gender</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Gender || 'N/A'}</Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Level</Text>
+              <Text className={styles.detailValue}>{selectedRequest.Level || 'N/A'}</Text>
+            </div>
+            <div>
               <Text className={styles.detailLabel}>Date of Exit</Text>
               <Text className={styles.detailValue}>
                 {selectedRequest.Date ? new Date(selectedRequest.Date).toLocaleDateString() : 'N/A'}

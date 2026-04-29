@@ -42,16 +42,11 @@ const useStyles = makeStyles({
 export interface IMyRequestsPageProps {
   userName?: string;
   userEmail?: string;
-  userCountry?: string;
 }
 
 type PanelMode = 'closed' | 'create' | 'view';
 
-export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({
-  userName,
-  userEmail,
-  userCountry,
-}) => {
+export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({ userName, userEmail }) => {
   const styles = useStyles();
 
   // Panel state
@@ -78,6 +73,9 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({
     departmentId: spRequest.DepartmentId,
     mobileNumber: spRequest.Mobile_x0020_Number || '',
     country: spRequest.Country || '',
+    location: spRequest.Location || '',
+    gender: spRequest.Gender || '',
+    level: spRequest.Level || '',
     // Request Details
     dateOfExit: spRequest.Date || '',
     remarks: spRequest.Remarks || '',
@@ -207,9 +205,10 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({
         {panelMode === 'create' && (
           <NewRequestForm
             mode="create"
+            currentUserName={userName}
+            currentUserEmail={userEmail}
             initialData={{
               name: userName || '',
-              country: userCountry || 'KENYA',
             }}
             onSubmit={handleFormSubmit}
             onCancel={handleClosePanel}

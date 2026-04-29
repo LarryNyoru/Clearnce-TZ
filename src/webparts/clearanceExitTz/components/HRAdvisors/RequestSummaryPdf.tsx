@@ -162,9 +162,23 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'center',
     marginTop: 20,
-    gap: 4,
+    gap: 8,
   },
-  signatureText: {
+  signatureField: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'flex-end',
+  },
+  signatureLabel: {
+    fontSize: 10,
+    fontWeight: 700,
+  },
+  signatureValue: {
+    flexGrow: 1,
+    borderBottom: '1 dotted #000000',
+    minHeight: 14,
+    paddingLeft: 3,
+    paddingBottom: 1,
     fontSize: 10,
     fontWeight: 700,
   },
@@ -301,13 +315,33 @@ const BulletLine: React.FC<{ label: string; value?: string }> = ({ label, value 
   </View>
 );
 
-const SignatureRow: React.FC = () => (
-  <View style={styles.signatureRow} wrap={false}>
-    <Text style={styles.signatureText}>Name.................................................</Text>
-    <Text style={styles.signatureText}>Signature.............................</Text>
-    <Text style={styles.signatureText}>Date....................</Text>
+const SignatureField: React.FC<{
+  label: string;
+  value?: string;
+  width: number;
+}> = ({ label, value = '', width }) => (
+  <View style={[styles.signatureField, { width }]}>
+    <Text style={styles.signatureLabel}>{label}: </Text>
+    <Text style={styles.signatureValue}>{value}</Text>
   </View>
 );
+
+const SignatureRow: React.FC<{ name?: string; date?: string }> = ({ name = '', date = '' }) => (
+  <View style={styles.signatureRow} wrap={false}>
+    <SignatureField label="Name" value={name} width={185} />
+    <SignatureField label="Signature" width={155} />
+    <SignatureField label="Date" value={date} width={90} />
+  </View>
+);
+
+const formatSignatureDate = (value: unknown): string => {
+  const raw = (value as string) || '';
+  const date = raw ? new Date(raw) : new Date();
+  if (Number.isNaN(date.getTime())) {
+    return new Date().toLocaleDateString();
+  }
+  return date.toLocaleDateString();
+};
 
 const PdfFooter: React.FC = () => (
   <>
@@ -363,6 +397,26 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
           label="Last date on duty: "
           value={formatPdfValue('Date', request.Date, formatValue)}
         />
+        <View style={styles.inlineRow}>
+          <Text style={styles.inlineLabel}>Country: </Text>
+          <Text style={styles.inlineValue}>
+            {formatPdfValue('Country', request.Country, formatValue)}
+          </Text>
+          <Text style={styles.inlineLabel}> Location: </Text>
+          <Text style={styles.inlineValue}>
+            {formatPdfValue('Location', request.Location, formatValue)}
+          </Text>
+        </View>
+        <View style={styles.inlineRow}>
+          <Text style={styles.inlineLabel}>Gender: </Text>
+          <Text style={styles.inlineValue}>
+            {formatPdfValue('Gender', request.Gender, formatValue)}
+          </Text>
+          <Text style={styles.inlineLabel}> Level: </Text>
+          <Text style={styles.inlineValue}>
+            {formatPdfValue('Level', request.Level, formatValue)}
+          </Text>
+        </View>
 
         <Text style={styles.contactsTitle}>Employee contacts :</Text>
         <View style={styles.contactTable}>
@@ -397,6 +451,10 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
           request[section.commentsField],
           formatValue
         );
+        const assignedApprover = ((request[section.approverField] as string) || '').trim();
+        const sectionStatus = ((request[section.statusField] as string) || '').trim();
+        const approvalDate =
+          sectionStatus.toLowerCase() === 'approved' ? formatSignatureDate(request.Modified) : '';
 
         return (
           <View key={`form-section-${roleTitle}`} style={styles.clearanceSection}>
@@ -420,7 +478,9 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
               );
             })}
             <BulletLine label="Remarks" value={comments} />
-            {roleTitle !== 'Line Manager' && <SignatureRow />}
+            {roleTitle !== 'Line Manager' && (
+              <SignatureRow name={assignedApprover} date={approvalDate} />
+            )}
           </View>
         );
       })}

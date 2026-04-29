@@ -30,6 +30,9 @@ export interface IRequest {
   Company_x0020_No: string;
   Mobile_x0020_Number: string;
   Country: string;
+  Location: string;
+  Gender: string;
+  Level: string;
   Date: string;
   Remarks: string;
   // Approvers (text fields - storing approver names/emails)
@@ -142,6 +145,9 @@ export interface IRequestCreate {
   DepartmentId: number; // Lookup ID
   Mobile_x0020_Number: string;
   Country: string;
+  Location: string;
+  Gender: string;
+  Level: string;
   Date: string;
   Remarks: string;
   // Approvers
@@ -182,6 +188,9 @@ export interface IRequestUpdate {
   DepartmentId?: number;
   Mobile_x0020_Number?: string;
   Country?: string;
+  Location?: string;
+  Gender?: string;
+  Level?: string;
   Date?: string;
   Remarks?: string;
   Line_x0020_Manager_x0020_Approve?: string;
@@ -285,6 +294,9 @@ const SELECT_FIELDS = [
   'Department/Title',
   'Mobile_x0020_Number',
   'Country',
+  'Location',
+  'Gender',
+  'Level',
   'Date',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
@@ -387,6 +399,9 @@ const MY_REQUESTS_SELECT_FIELDS = [
   'Company_x0020_No',
   'Mobile_x0020_Number',
   'Country',
+  'Location',
+  'Gender',
+  'Level',
   'Date',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
@@ -401,6 +416,7 @@ const MY_REQUESTS_SELECT_FIELDS = [
   'DBS_x0020_Approver',
   'Status',
   'Created',
+  'Modified',
 ];
 
 // Fields needed by Approvals and HR Advisors screens
@@ -414,6 +430,10 @@ const APPROVALS_REQUESTS_SELECT_FIELDS = [
   'DepartmentId',
   'Department/Id',
   'Department/Title',
+  'Country',
+  'Location',
+  'Gender',
+  'Level',
   'Date',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
@@ -560,6 +580,9 @@ export const createRequest = async (request: IRequestCreate): Promise<IRequest> 
       DepartmentId: request.DepartmentId,
       Mobile_x0020_Number: request.Mobile_x0020_Number,
       Country: request.Country,
+      Location: request.Location,
+      Gender: request.Gender,
+      Level: request.Level,
       Date: request.Date,
       Remarks: request.Remarks,
       Line_x0020_Manager_x0020_Approve: request.Line_x0020_Manager_x0020_Approve,

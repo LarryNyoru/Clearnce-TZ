@@ -40,6 +40,7 @@ const ClearanceExitTzContent: React.FC<IClearanceExitTzProps> = props => {
     () => new Set(['Admin', 'HR Advisor', 'HR Advisors']),
     []
   );
+  console.log('props', props);
 
   React.useEffect(() => {
     const loadNavAccess = async (): Promise<void> => {
@@ -103,13 +104,7 @@ const ClearanceExitTzContent: React.FC<IClearanceExitTzProps> = props => {
   const renderContent = (): React.ReactNode => {
     switch (selectedNav) {
       case 'myRequests':
-        return (
-          <MyRequestsPage
-            userName={props.userDisplayName}
-            userEmail={props.userEmail}
-            userCountry=""
-          />
-        );
+        return <MyRequestsPage userName={props.userDisplayName} userEmail={props.userEmail} />;
       case 'approvals':
         return <ApprovalsPage />;
       case 'hrAdvisors':

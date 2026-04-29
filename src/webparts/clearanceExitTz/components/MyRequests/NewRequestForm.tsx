@@ -307,6 +307,9 @@ export interface IClearanceFormValues {
   departmentId: number | undefined; // Lookup ID for SharePoint
   mobileNumber: string;
   country: string;
+  location: string;
+  gender: string;
+  level: string;
   // Request Details
   dateOfExit: string;
   remarks: string;
@@ -334,6 +337,9 @@ export const defaultFormValues: IClearanceFormValues = {
   departmentId: undefined,
   mobileNumber: '',
   country: '',
+  location: '',
+  gender: '',
+  level: '',
   dateOfExit: '',
   remarks: '',
   lineManagerApprover: '',
@@ -365,6 +371,9 @@ const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.objec
       .required('Mobile number is required')
       .matches(/^[+]?[\d\s-]+$/, 'Please enter a valid phone number'),
     country: Yup.string(),
+    location: Yup.string(),
+    gender: Yup.string(),
+    level: Yup.string(),
     // Request Details
     dateOfExit: Yup.date()
       .required('Date of exit is required')
@@ -389,6 +398,10 @@ export interface INewRequestFormProps {
   mode?: FormMode;
   /** Initial values to pre-fill the form (used in view mode or for editing) */
   initialData?: Partial<IClearanceFormValues>;
+  /** Current logged-in user's display name, used to preselect self requests */
+  currentUserName?: string;
+  /** Current logged-in user's email, used to preselect self requests */
+  currentUserEmail?: string;
   /** Callback when form is submitted successfully */
   onSubmit?: (values: IClearanceFormValues) => void;
   /** Callback when cancel/close is clicked */
@@ -463,6 +476,8 @@ const getInitials = (name: string): string => {
 export const NewRequestForm: React.FC<INewRequestFormProps> = ({
   mode = 'create',
   initialData,
+  currentUserName,
+  currentUserEmail,
   onSubmit,
   onCancel,
 }) => {
@@ -599,6 +614,9 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           DepartmentId: values.departmentId,
           Mobile_x0020_Number: values.mobileNumber,
           Country: values.country,
+          Location: values.location,
+          Gender: values.gender,
+          Level: values.level,
           Date: values.dateOfExit,
           Remarks: values.remarks,
           Line_x0020_Manager_x0020_Approve: values.lineManagerApprover,
@@ -646,6 +664,39 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
     formik.setFieldValue('personalEmail', '').catch(() => undefined);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isForSelf]);
+
+  React.useEffect(() => {
+    if (isViewMode) return;
+
+    if (!isForSelf) {
+      setSelectedPerson(undefined);
+      setSelectedPersonImageUrl('');
+      setPeopleSearchQuery('');
+      setPeopleResults([]);
+      setShowPeopleResults(false);
+      formik.setFieldValue('name', '').catch(() => undefined);
+      return;
+    }
+
+    const selfName = (currentUserName || initialData?.name || '').trim();
+    const selfEmail = (currentUserEmail || '').trim();
+    if (!selfName && !selfEmail) return;
+
+    const selfPerson: IPersonResult = {
+      name: selfName || selfEmail,
+      email: selfEmail,
+      loginName: selfEmail,
+      imageUrl: '',
+    };
+
+    setSelectedPerson(selfPerson);
+    setSelectedPersonImageUrl('');
+    setPeopleSearchQuery('');
+    setPeopleResults([]);
+    setShowPeopleResults(false);
+    formik.setFieldValue('name', selfPerson.name).catch(() => undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isForSelf, isViewMode, currentUserName, currentUserEmail, initialData?.name]);
 
   // People picker search handler with debounce
   const handlePeopleSearch = (query: string): void => {
@@ -1002,6 +1053,21 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
 
   return (
     <form className={styles.form} onSubmit={formik.handleSubmit}>
+      {/* Self / Other Employee selection - first in create mode */}
+      {!isViewMode && (
+        <div className={styles.radioRow}>
+          <Text className={styles.radioLabel}>Who is this request for?</Text>
+          <RadioGroup
+            layout="horizontal"
+            value={isForSelf ? 'self' : 'other'}
+            onChange={(_e, data) => setIsForSelf(data.value === 'self')}
+          >
+            <Radio value="self" label="Myself" />
+            <Radio value="other" label="Another employee" />
+          </RadioGroup>
+        </div>
+      )}
+
       {/* Employee Details Section */}
       <div className={styles.section}>
         <Text className={styles.sectionTitle}>Employee Details</Text>
@@ -1032,21 +1098,6 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
                 className={styles.readOnlyField}
               />
             </Field>
-          )}
-
-          {/* Self / Other Employee selection - only in create mode */}
-          {!isViewMode && (
-            <div className={styles.radioRow}>
-              <Text className={styles.radioLabel}>Who is this request for?</Text>
-              <RadioGroup
-                layout="horizontal"
-                value={isForSelf ? 'self' : 'other'}
-                onChange={(_e, data) => setIsForSelf(data.value === 'self')}
-              >
-                <Radio value="self" label="Myself" />
-                <Radio value="other" label="Another employee" />
-              </RadioGroup>
-            </div>
           )}
 
           {/* Personal Email - always visible */}
@@ -1143,13 +1194,76 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
             />
           </Field>
 
-          <Field label="Country">
+          <Field
+            label="Country"
+            validationState={getFieldValidationState('country')}
+            validationMessage={getFieldError('country')}
+          >
             <Input
               id="country"
               name="country"
+              placeholder="Enter Country"
               value={formik.values.country}
-              readOnly
-              className={styles.readOnlyField}
+              onChange={(_e, data) =>
+                formik.setFieldValue('country', data.value).catch(() => undefined)
+              }
+              onBlur={formik.handleBlur}
+              readOnly={isViewMode}
+              className={isViewMode ? styles.readOnlyField : undefined}
+            />
+          </Field>
+
+          <Field
+            label="Location"
+            validationState={getFieldValidationState('location')}
+            validationMessage={getFieldError('location')}
+          >
+            <Input
+              id="location"
+              name="location"
+              placeholder="Enter Location"
+              value={formik.values.location}
+              onChange={(_e, data) =>
+                formik.setFieldValue('location', data.value).catch(() => undefined)
+              }
+              onBlur={formik.handleBlur}
+              readOnly={isViewMode}
+              className={isViewMode ? styles.readOnlyField : undefined}
+            />
+          </Field>
+
+          <SelectField
+            label="Gender"
+            name="gender"
+            value={formik.values.gender}
+            options={[
+              { value: 'Male', label: 'Male' },
+              { value: 'Female', label: 'Female' },
+            ]}
+            onChange={value => formik.setFieldValue('gender', value).catch(() => undefined)}
+            onBlur={() => formik.setFieldTouched('gender', true)}
+            placeholder="Select gender"
+            readOnly={isViewMode}
+            error={formik.errors.gender}
+            touched={formik.touched.gender}
+          />
+
+          <Field
+            label="Level"
+            validationState={getFieldValidationState('level')}
+            validationMessage={getFieldError('level')}
+          >
+            <Input
+              id="level"
+              name="level"
+              placeholder="Enter Level"
+              value={formik.values.level}
+              onChange={(_e, data) =>
+                formik.setFieldValue('level', data.value).catch(() => undefined)
+              }
+              onBlur={formik.handleBlur}
+              readOnly={isViewMode}
+              className={isViewMode ? styles.readOnlyField : undefined}
             />
           </Field>
         </div>

@@ -378,6 +378,26 @@ const useStyles = makeStyles({
     marginTop: tokens.spacingVerticalL,
     fontWeight: tokens.fontWeightBold,
   },
+  summarySignatureField: {
+    display: 'flex',
+    alignItems: 'flex-end',
+    gap: tokens.spacingHorizontalXXS,
+  },
+  summarySignatureNameField: {
+    width: '240px',
+  },
+  summarySignatureSignField: {
+    width: '210px',
+  },
+  summarySignatureDateField: {
+    width: '130px',
+  },
+  summarySignatureLine: {
+    flex: 1,
+    minHeight: '20px',
+    borderBottom: '1px dotted #000000',
+    paddingLeft: tokens.spacingHorizontalXXS,
+  },
   summaryConfirmation: {
     marginTop: tokens.spacingVerticalXL,
   },
@@ -727,6 +747,15 @@ export const HRAdvisorsPage: React.FC = () => {
   const formatSummaryValue = (field: keyof IRequest, value: unknown): string => {
     const formatted = formatValue(field, value);
     return formatted === 'N/A' ? '' : formatted;
+  };
+
+  const formatSignatureDate = (value: unknown): string => {
+    const raw = (value as string) || '';
+    const date = raw ? new Date(raw) : new Date();
+    if (Number.isNaN(date.getTime())) {
+      return new Date().toLocaleDateString();
+    }
+    return date.toLocaleDateString();
   };
 
   const isRequestFullyApproved = (request: IRequest): boolean => {
@@ -1148,6 +1177,28 @@ export const HRAdvisorsPage: React.FC = () => {
                   </Text>
                 </div>
 
+                <div className={styles.summaryLineRow}>
+                  <Text className={styles.summaryLineLabel}>Country:</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Country', selectedRequest.Country)}
+                  </Text>
+                  <Text className={styles.summaryLineLabel}>Location:</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Location', selectedRequest.Location)}
+                  </Text>
+                </div>
+
+                <div className={styles.summaryLineRow}>
+                  <Text className={styles.summaryLineLabel}>Gender:</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Gender', selectedRequest.Gender)}
+                  </Text>
+                  <Text className={styles.summaryLineLabel}>Level:</Text>
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Level', selectedRequest.Level)}
+                  </Text>
+                </div>
+
                 <Text className={styles.summaryContactTitle}>Employee contacts :</Text>
                 <div className={styles.summaryContactTable}>
                   <div className={styles.summaryContactRow}>
@@ -1183,6 +1234,16 @@ export const HRAdvisorsPage: React.FC = () => {
                     section.commentsField,
                     selectedRequest[section.commentsField]
                   );
+                  const assignedApprover = (
+                    (selectedRequest[section.approverField] as string) || ''
+                  ).trim();
+                  const sectionStatus = (
+                    (selectedRequest[section.statusField] as string) || ''
+                  ).trim();
+                  const approvalDate =
+                    normalize(sectionStatus) === 'approved'
+                      ? formatSignatureDate(selectedRequest.Modified)
+                      : '';
 
                   return (
                     <div
@@ -1220,9 +1281,24 @@ export const HRAdvisorsPage: React.FC = () => {
 
                       {roleTitle !== 'Line Manager' && (
                         <div className={styles.summarySignatureRow}>
-                          <span>Name.................................................</span>
-                          <span>Signature.............................</span>
-                          <span>Date....................</span>
+                          <span
+                            className={`${styles.summarySignatureField} ${styles.summarySignatureNameField}`}
+                          >
+                            <span>Name:</span>
+                            <span className={styles.summarySignatureLine}>{assignedApprover}</span>
+                          </span>
+                          <span
+                            className={`${styles.summarySignatureField} ${styles.summarySignatureSignField}`}
+                          >
+                            <span>Signature:</span>
+                            <span className={styles.summarySignatureLine} />
+                          </span>
+                          <span
+                            className={`${styles.summarySignatureField} ${styles.summarySignatureDateField}`}
+                          >
+                            <span>Date:</span>
+                            <span className={styles.summarySignatureLine}>{approvalDate}</span>
+                          </span>
                         </div>
                       )}
                     </div>
@@ -1279,6 +1355,30 @@ export const HRAdvisorsPage: React.FC = () => {
                       <Text className={styles.panelFieldLabel}>Department</Text>
                       <Text className={styles.panelFieldValue}>
                         {selectedRequest.Department?.Title || 'N/A'}
+                      </Text>
+                    </div>
+                    <div className={styles.panelGridItem}>
+                      <Text className={styles.panelFieldLabel}>Country</Text>
+                      <Text className={styles.panelFieldValue}>
+                        {selectedRequest.Country || 'N/A'}
+                      </Text>
+                    </div>
+                    <div className={styles.panelGridItem}>
+                      <Text className={styles.panelFieldLabel}>Location</Text>
+                      <Text className={styles.panelFieldValue}>
+                        {selectedRequest.Location || 'N/A'}
+                      </Text>
+                    </div>
+                    <div className={styles.panelGridItem}>
+                      <Text className={styles.panelFieldLabel}>Gender</Text>
+                      <Text className={styles.panelFieldValue}>
+                        {selectedRequest.Gender || 'N/A'}
+                      </Text>
+                    </div>
+                    <div className={styles.panelGridItem}>
+                      <Text className={styles.panelFieldLabel}>Level</Text>
+                      <Text className={styles.panelFieldValue}>
+                        {selectedRequest.Level || 'N/A'}
                       </Text>
                     </div>
                   </div>
