@@ -29,11 +29,14 @@ export interface IRequest {
   // Other fields
   Company_x0020_No: string;
   Mobile_x0020_Number: string;
+  Job_x0020_Title: string;
+  Address: string;
   Country: string;
   Location: string;
   Gender: string;
   Level: string;
   Date: string;
+  Reason_x0020_of_x0020_Exit: string;
   Remarks: string;
   // Approvers (text fields - storing approver names/emails)
   Line_x0020_Manager_x0020_Approve: string;
@@ -125,6 +128,7 @@ export interface IRequest {
   };
   ReroutedFrom: string;
   ReroutedTo: string;
+  ReroutedToName?: string;
   RerouteReason: string;
   // Status
   Status: string;
@@ -144,11 +148,14 @@ export interface IRequestCreate {
   Company_x0020_No: string;
   DepartmentId: number; // Lookup ID
   Mobile_x0020_Number: string;
+  Job_x0020_Title: string;
+  Address: string;
   Country: string;
   Location: string;
   Gender: string;
   Level: string;
   Date: string;
+  Reason_x0020_of_x0020_Exit: string;
   Remarks: string;
   // Approvers
   Line_x0020_Manager_x0020_Approve: string;
@@ -187,11 +194,14 @@ export interface IRequestUpdate {
   Company_x0020_No?: string;
   DepartmentId?: number;
   Mobile_x0020_Number?: string;
+  Job_x0020_Title?: string;
+  Address?: string;
   Country?: string;
   Location?: string;
   Gender?: string;
   Level?: string;
   Date?: string;
+  Reason_x0020_of_x0020_Exit?: string;
   Remarks?: string;
   Line_x0020_Manager_x0020_Approve?: string;
   Line_x0020_Manager_x0020_Email?: string;
@@ -276,6 +286,7 @@ export interface IRequestUpdate {
   ReroutedById?: number;
   ReroutedFrom?: string;
   ReroutedTo?: string;
+  ReroutedToName?: string;
   RerouteReason?: string;
   Status?: string;
 }
@@ -293,11 +304,14 @@ const SELECT_FIELDS = [
   'Department/Id',
   'Department/Title',
   'Mobile_x0020_Number',
+  'Job_x0020_Title',
+  'Address',
   'Country',
   'Location',
   'Gender',
   'Level',
   'Date',
+  'Reason_x0020_of_x0020_Exit',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
   'Line_x0020_Manager_x0020_Email',
@@ -381,6 +395,7 @@ const SELECT_FIELDS = [
   'ReroutedBy/EMail',
   'ReroutedFrom',
   'ReroutedTo',
+  'ReroutedToName',
   'RerouteReason',
   'Status',
   'Created',
@@ -398,11 +413,14 @@ const MY_REQUESTS_SELECT_FIELDS = [
   'Department/Title',
   'Company_x0020_No',
   'Mobile_x0020_Number',
+  'Job_x0020_Title',
+  'Address',
   'Country',
   'Location',
   'Gender',
   'Level',
   'Date',
+  'Reason_x0020_of_x0020_Exit',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
   'Staff_x0020_Shop_x0020_Approver',
@@ -414,6 +432,16 @@ const MY_REQUESTS_SELECT_FIELDS = [
   'Security_x0020_Approver',
   'HR_x0020_Business_x0020_Partner_',
   'DBS_x0020_Approver',
+  'Line_x0020_Manager_x0020_Status',
+  'Staff_x0020_Status',
+  'Sacco_x0020_Status',
+  'Facilities_x0020_Status',
+  'Clinic_x0020_Status',
+  'T_x0026_E_x0020_Status',
+  'Finance_x0020_Status',
+  'Security_x0020_Status',
+  'HR_x0020_Status',
+  'DBS_x0020_Status',
   'Status',
   'Created',
   'Modified',
@@ -430,11 +458,16 @@ const APPROVALS_REQUESTS_SELECT_FIELDS = [
   'DepartmentId',
   'Department/Id',
   'Department/Title',
+  'Company_x0020_No',
+  'Mobile_x0020_Number',
+  'Job_x0020_Title',
+  'Address',
   'Country',
   'Location',
   'Gender',
   'Level',
   'Date',
+  'Reason_x0020_of_x0020_Exit',
   'Remarks',
   'Line_x0020_Manager_x0020_Approve',
   'Staff_x0020_Shop_x0020_Approver',
@@ -579,11 +612,14 @@ export const createRequest = async (request: IRequestCreate): Promise<IRequest> 
       Company_x0020_No: request.Company_x0020_No,
       DepartmentId: request.DepartmentId,
       Mobile_x0020_Number: request.Mobile_x0020_Number,
+      Job_x0020_Title: request.Job_x0020_Title,
+      Address: request.Address,
       Country: request.Country,
       Location: request.Location,
       Gender: request.Gender,
       Level: request.Level,
       Date: request.Date,
+      Reason_x0020_of_x0020_Exit: request.Reason_x0020_of_x0020_Exit,
       Remarks: request.Remarks,
       Line_x0020_Manager_x0020_Approve: request.Line_x0020_Manager_x0020_Approve,
       Line_x0020_Manager_x0020_Email: request.Line_x0020_Manager_x0020_Email,

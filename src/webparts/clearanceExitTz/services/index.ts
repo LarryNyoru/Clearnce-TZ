@@ -25,6 +25,14 @@ export {
 } from './departmentsService';
 export type { IDepartment, IDepartmentCreate, IDepartmentUpdate } from './departmentsService';
 
+// Locations Service
+export { getLocations, createLocation, updateLocation, deleteLocation } from './locationsService';
+export type { ILocation, ILocationCreate, ILocationUpdate } from './locationsService';
+
+// Levels Service
+export { getLevels, createLevel, updateLevel, deleteLevel } from './levelsService';
+export type { ILevel, ILevelCreate, ILevelUpdate } from './levelsService';
+
 // Approver Roles Service
 export {
   getApproverRoles,

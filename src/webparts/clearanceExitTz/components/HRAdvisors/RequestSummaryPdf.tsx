@@ -1,4 +1,4 @@
-import { Document, Page, Text, View, StyleSheet, pdf } from '@react-pdf/renderer';
+import { Document, Page, Text, View, StyleSheet, Svg, Path, pdf } from '@react-pdf/renderer';
 import * as React from 'react';
 
 import type { IRequest } from '../../services';
@@ -182,6 +182,24 @@ const styles = StyleSheet.create({
     fontSize: 10,
     fontWeight: 700,
   },
+  approvedBadge: {
+    display: 'flex',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#107c10',
+    borderRadius: 8,
+    paddingTop: 2,
+    paddingBottom: 2,
+    paddingLeft: 6,
+    paddingRight: 8,
+  },
+  approvedBadgeText: {
+    color: '#ffffff',
+    fontFamily: 'Helvetica-Bold',
+    fontWeight: 700,
+    fontSize: 9,
+    marginLeft: 3,
+  },
   confirmationBlock: {
     marginTop: 10,
   },
@@ -326,10 +344,30 @@ const SignatureField: React.FC<{
   </View>
 );
 
-const SignatureRow: React.FC<{ name?: string; date?: string }> = ({ name = '', date = '' }) => (
+const ApprovedBadge: React.FC = () => (
+  <View style={styles.approvedBadge}>
+    <Svg width={9} height={9} viewBox="0 0 24 24">
+      <Path d="M4 12 l5 5 L20 5" stroke="#ffffff" strokeWidth={3.5} fill="none" />
+    </Svg>
+    <Text style={styles.approvedBadgeText}>Approved</Text>
+  </View>
+);
+
+const ESignatureField: React.FC<{ width: number; signed: boolean }> = ({ width, signed }) => (
+  <View style={[styles.signatureField, { width }]}>
+    <Text style={styles.signatureLabel}>E-Signature: </Text>
+    {signed ? <ApprovedBadge /> : <Text style={styles.signatureValue} />}
+  </View>
+);
+
+const SignatureRow: React.FC<{ name?: string; date?: string; signed?: boolean }> = ({
+  name = '',
+  date = '',
+  signed = false,
+}) => (
   <View style={styles.signatureRow} wrap={false}>
-    <SignatureField label="Name" value={name} width={185} />
-    <SignatureField label="Signature" width={155} />
+    <SignatureField label="Name" value={name} width={170} />
+    <ESignatureField width={170} signed={signed} />
     <SignatureField label="Date" value={date} width={90} />
   </View>
 );
@@ -385,13 +423,19 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
         />
         <View style={styles.inlineRow}>
           <Text style={styles.inlineLabel}>Job Title: </Text>
-          <Text style={styles.inlineValue} />
+          <Text style={styles.inlineValue}>
+            {formatPdfValue('Job_x0020_Title', request.Job_x0020_Title, formatValue)}
+          </Text>
           <Text style={styles.inlineLabel}> Department</Text>
           <Text style={styles.inlineValue}>{request.Department?.Title || ''}</Text>
         </View>
         <DottedLine
           label="Reason for Separation (Resignation/ Termination/Contract End etc.,) "
-          value={formatPdfValue('Remarks', request.Remarks, formatValue)}
+          value={formatPdfValue(
+            'Reason_x0020_of_x0020_Exit',
+            request.Reason_x0020_of_x0020_Exit,
+            formatValue
+          )}
         />
         <DottedLine
           label="Last date on duty: "
@@ -430,7 +474,9 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
             </Text>
           </View>
           <View style={styles.contactRow}>
-            <Text style={styles.contactCell}>P. O. Box:</Text>
+            <Text style={styles.contactCell}>
+              P. O. Box: {formatPdfValue('Address', request.Address, formatValue)}
+            </Text>
             <Text style={styles.contactCellLast}>Physical Address:</Text>
           </View>
         </View>
@@ -478,9 +524,11 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
               );
             })}
             <BulletLine label="Remarks" value={comments} />
-            {roleTitle !== 'Line Manager' && (
-              <SignatureRow name={assignedApprover} date={approvalDate} />
-            )}
+            <SignatureRow
+              name={assignedApprover}
+              date={approvalDate}
+              signed={sectionStatus.toLowerCase() === 'approved'}
+            />
           </View>
         );
       })}

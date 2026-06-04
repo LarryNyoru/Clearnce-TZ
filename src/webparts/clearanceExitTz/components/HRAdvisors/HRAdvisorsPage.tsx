@@ -33,11 +33,13 @@ import {
   getApprovers,
   getApproverRolesByType,
   getRequests,
+  getLocations,
+  getDepartments,
   getProfilePhotoUrl,
   getSP,
   updateRequest,
 } from '../../services';
-import type { IApprover, IApproverRole, IRequest } from '../../services';
+import type { IApprover, IApproverRole, IRequest, ILocation, IDepartment } from '../../services';
 import { Panel } from '../common';
 import { downloadRequestSummaryPdf, type ISectionSummaryField } from './RequestSummaryPdf';
 
@@ -64,6 +66,23 @@ const useStyles = makeStyles({
   },
   searchBox: {
     width: '300px',
+  },
+  filtersRow: {
+    display: 'flex',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+    flexWrap: 'wrap',
+  },
+  filterSelect: {
+    minWidth: '180px',
+    height: '32px',
+    padding: '0 8px',
+    borderRadius: tokens.borderRadiusMedium,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    color: tokens.colorNeutralForeground1,
+    fontSize: tokens.fontSizeBase300,
   },
   grid: {
     display: 'grid',
@@ -158,26 +177,35 @@ const useStyles = makeStyles({
     whiteSpace: 'nowrap',
     maxWidth: 0,
   },
-  colEmployee: {
-    width: '14%',
+  colEmployeeId: {
+    width: '11%',
   },
-  colEmail: {
-    width: '22%',
-  },
-  colBusinessUnit: {
-    width: '15%',
-  },
-  colDepartment: {
+  colEmployeeName: {
     width: '13%',
   },
-  colDate: {
+  colLocation: {
     width: '12%',
   },
-  colStatus: {
+  colGender: {
+    width: '9%',
+  },
+  colFunction: {
+    width: '11%',
+  },
+  colLevel: {
+    width: '8%',
+  },
+  colDate: {
     width: '10%',
   },
+  colReason: {
+    width: '13%',
+  },
+  colStatus: {
+    width: '9%',
+  },
   colActions: {
-    width: '8%',
+    width: '6%',
   },
   viewBtn: {
     minWidth: 'auto',
@@ -397,6 +425,22 @@ const useStyles = makeStyles({
     minHeight: '20px',
     borderBottom: '1px dotted #000000',
     paddingLeft: tokens.spacingHorizontalXXS,
+  },
+  summaryESignature: {
+    borderBottom: 'none',
+    display: 'flex',
+    alignItems: 'center',
+  },
+  summaryApprovedBadge: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '4px',
+    backgroundColor: '#107c10',
+    color: '#ffffff',
+    fontWeight: tokens.fontWeightSemibold,
+    fontSize: tokens.fontSizeBase200,
+    borderRadius: tokens.borderRadiusMedium,
+    padding: `2px ${tokens.spacingHorizontalS}`,
   },
   summaryConfirmation: {
     marginTop: tokens.spacingVerticalXL,
@@ -619,14 +663,46 @@ const SUMMARY_HIDDEN_FIELDS_BY_ROLE: Record<string, Set<string>> = {
   'Finance Approver': new Set(['Credit_x0020_Card']),
 };
 
+const normalizeStatusValue = (v: string | undefined): string => (v || '').trim().toLowerCase();
+
+/**
+ * Derive the overall request status from the per-stage approver statuses:
+ * - "Rejected" if any assigned stage was rejected
+ * - "Approved" if every assigned stage is approved
+ * - otherwise the stored Status (typically "Pending")
+ */
+const getRequestOverallStatus = (request: IRequest): string => {
+  const assignedSections = APPROVER_SECTIONS.filter(section =>
+    Boolean(((request[section.approverField] as string) || '').trim())
+  );
+  if (assignedSections.length === 0) return request.Status || 'Pending';
+
+  const anyRejected = assignedSections.some(
+    section => normalizeStatusValue(request[section.statusField] as string) === 'rejected'
+  );
+  if (anyRejected) return 'Rejected';
+
+  const allApproved = assignedSections.every(
+    section => normalizeStatusValue(request[section.statusField] as string) === 'approved'
+  );
+  if (allApproved) return 'Approved';
+
+  return request.Status || 'Pending';
+};
+
 export const HRAdvisorsPage: React.FC = () => {
   const styles = useStyles();
   const [subTab, setSubTab] = React.useState<HRSubTab>('requests');
   const [searchQuery, setSearchQuery] = React.useState('');
+  const [locationFilter, setLocationFilter] = React.useState('');
+  const [statusFilter, setStatusFilter] = React.useState('');
+  const [functionFilter, setFunctionFilter] = React.useState('');
   const [currentPage, setCurrentPage] = React.useState(1);
   const ITEMS_PER_PAGE = 6;
   const [advisors, setAdvisors] = React.useState<IHRAdvisorDisplay[]>([]);
   const [requests, setRequests] = React.useState<IRequest[]>([]);
+  const [locations, setLocations] = React.useState<ILocation[]>([]);
+  const [functions, setFunctions] = React.useState<IDepartment[]>([]);
   const [allApprovers, setAllApprovers] = React.useState<IApprover[]>([]);
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | undefined>(undefined);
@@ -677,8 +753,14 @@ export const HRAdvisorsPage: React.FC = () => {
       setAllApprovers(allApprovers);
 
       // HR advisors can view requests at any stage.
-      const allRequests = await getRequests();
+      const [allRequests, locationsData, functionsData] = await Promise.all([
+        getRequests(),
+        getLocations(),
+        getDepartments(),
+      ]);
       setRequests(allRequests);
+      setLocations(locationsData);
+      setFunctions(functionsData);
     } catch (err) {
       console.error('Error fetching HR Advisors:', err);
       setError('Failed to load HR data. Please try again.');
@@ -698,13 +780,52 @@ export const HRAdvisorsPage: React.FC = () => {
       advisor.email.toLowerCase().includes(searchQuery.toLowerCase())
   );
 
-  const filteredRequests = requests.filter(
-    req =>
-      req.Title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      req.Email.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (req.Department?.Title || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-      (req.Business_x0020_Unit?.Title || '').toLowerCase().includes(searchQuery.toLowerCase())
+  const getFunctionValue = React.useCallback(
+    (request: IRequest): string =>
+      request.Department?.Title || request.Business_x0020_Unit?.Title || 'N/A',
+    []
   );
+
+  const locationOptions = React.useMemo(
+    () =>
+      locations
+        .map(location => location.Title)
+        .filter(Boolean)
+        .sort(),
+    [locations]
+  );
+
+  const statusOptions = React.useMemo(() => ['Approved', 'Rejected', 'Pending'], []);
+
+  const functionOptions = React.useMemo(
+    () =>
+      functions
+        .map(func => func.Title)
+        .filter(Boolean)
+        .sort(),
+    [functions]
+  );
+
+  const filteredRequests = requests.filter(req => {
+    const q = searchQuery.toLowerCase();
+    const functionValue = getFunctionValue(req);
+    const overallStatus = getRequestOverallStatus(req);
+    if (locationFilter && req.Location !== locationFilter) return false;
+    if (statusFilter && overallStatus !== statusFilter) return false;
+    if (functionFilter && functionValue !== functionFilter) return false;
+
+    return (
+      req.Title.toLowerCase().includes(q) ||
+      req.Email.toLowerCase().includes(q) ||
+      (req.Company_x0020_No || '').toLowerCase().includes(q) ||
+      (req.Location || '').toLowerCase().includes(q) ||
+      (req.Gender || '').toLowerCase().includes(q) ||
+      functionValue.toLowerCase().includes(q) ||
+      (req.Level || '').toLowerCase().includes(q) ||
+      (req.Reason_x0020_of_x0020_Exit || '').toLowerCase().includes(q) ||
+      overallStatus.toLowerCase().includes(q)
+    );
+  });
 
   const totalPages = Math.max(1, Math.ceil(filteredRequests.length / ITEMS_PER_PAGE));
   const paginatedRequests = React.useMemo(() => {
@@ -714,7 +835,7 @@ export const HRAdvisorsPage: React.FC = () => {
 
   React.useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, subTab]);
+  }, [searchQuery, subTab, locationFilter, statusFilter, functionFilter]);
 
   React.useEffect(() => {
     if (currentPage > totalPages) {
@@ -742,6 +863,81 @@ export const HRAdvisorsPage: React.FC = () => {
       if (!Number.isNaN(d.getTime())) return d.toLocaleString();
     }
     return raw;
+  };
+
+  const formatTableDate = (value: string | undefined): string => {
+    if (!value) return 'N/A';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'N/A';
+    return date.toLocaleDateString('en-GB').replace(/\//g, '.');
+  };
+
+  const escapeExcelCell = (value: string): string =>
+    value
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+
+  const handleExportExcel = (): void => {
+    const headers = [
+      'Employee ID',
+      'Employee Name',
+      'Location',
+      'Gender',
+      'Function',
+      'Level',
+      'Date of leaving',
+      'Reason for leaving',
+      'Approval Status',
+    ];
+
+    const rows = filteredRequests.map(req => [
+      req.Company_x0020_No || 'N/A',
+      req.Title || 'N/A',
+      req.Location || 'N/A',
+      req.Gender || 'N/A',
+      getFunctionValue(req),
+      req.Level || 'N/A',
+      formatTableDate(req.Date),
+      req.Reason_x0020_of_x0020_Exit || 'N/A',
+      getRequestOverallStatus(req),
+    ]);
+
+    const tableHtml = `
+      <table border="1">
+        <thead>
+          <tr>${headers.map(header => `<th>${escapeExcelCell(header)}</th>`).join('')}</tr>
+        </thead>
+        <tbody>
+          ${rows
+            .map(row => `<tr>${row.map(cell => `<td>${escapeExcelCell(cell)}</td>`).join('')}</tr>`)
+            .join('')}
+        </tbody>
+      </table>
+    `;
+
+    const workbookHtml = `
+      <html>
+        <head>
+          <meta charset="utf-8" />
+        </head>
+        <body>${tableHtml}</body>
+      </html>
+    `;
+
+    const blob = new Blob([workbookHtml], {
+      type: 'application/vnd.ms-excel;charset=utf-8;',
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement('a');
+    anchor.href = url;
+    anchor.download = `hr-clearance-report-${new Date().toISOString().slice(0, 10)}.xls`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
   };
 
   const formatSummaryValue = (field: keyof IRequest, value: unknown): string => {
@@ -831,12 +1027,14 @@ export const HRAdvisorsPage: React.FC = () => {
         (selectedRequest[rerouteSection.approverField] as string) || ''
       ).trim();
       const reroutedToEmail = (selectedCandidate?.Email || '').trim();
+      const reroutedToName = (selectedCandidate?.Title || rerouteTarget || '').trim();
       const payload: Record<string, unknown> = {
         [rerouteSection.approverField]: rerouteTarget,
         Rerouted: 'Yes',
         ReroutedById: currentUser.Id,
         ReroutedFrom: currentApprover,
         ReroutedTo: reroutedToEmail,
+        ReroutedToName: reroutedToName,
         RerouteReason: rerouteReason.trim(),
       };
       if (rerouteSection.emailField) {
@@ -855,6 +1053,7 @@ export const HRAdvisorsPage: React.FC = () => {
                 ReroutedBy: { Id: currentUser.Id, Title: currentUser.Title || '' },
                 ReroutedFrom: currentApprover,
                 ReroutedTo: reroutedToEmail,
+                ReroutedToName: reroutedToName,
                 RerouteReason: rerouteReason.trim(),
                 ...(rerouteSection.emailField
                   ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
@@ -872,6 +1071,7 @@ export const HRAdvisorsPage: React.FC = () => {
               ReroutedBy: { Id: currentUser.Id, Title: currentUser.Title || '' },
               ReroutedFrom: currentApprover,
               ReroutedTo: reroutedToEmail,
+              ReroutedToName: reroutedToName,
               RerouteReason: rerouteReason.trim(),
               ...(rerouteSection.emailField
                 ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
@@ -929,12 +1129,66 @@ export const HRAdvisorsPage: React.FC = () => {
         onTabSelect={(_e, d) => {
           setSubTab(d.value as HRSubTab);
           setSearchQuery('');
+          setLocationFilter('');
+          setStatusFilter('');
+          setFunctionFilter('');
         }}
         className={styles.subTabList}
       >
         <Tab value="requests">Requests</Tab>
         <Tab value="advisors">HR Advisors</Tab>
       </TabList>
+
+      {subTab === 'requests' && (
+        <div className={styles.filtersRow}>
+          <select
+            className={styles.filterSelect}
+            value={locationFilter}
+            onChange={e => setLocationFilter(e.target.value)}
+          >
+            <option value="">All Locations</option>
+            {locationOptions.map(location => (
+              <option key={location} value={location}>
+                {location}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className={styles.filterSelect}
+            value={statusFilter}
+            onChange={e => setStatusFilter(e.target.value)}
+          >
+            <option value="">All Statuses</option>
+            {statusOptions.map(status => (
+              <option key={status} value={status}>
+                {status}
+              </option>
+            ))}
+          </select>
+
+          <select
+            className={styles.filterSelect}
+            value={functionFilter}
+            onChange={e => setFunctionFilter(e.target.value)}
+          >
+            <option value="">All Functions</option>
+            {functionOptions.map(functionName => (
+              <option key={functionName} value={functionName}>
+                {functionName}
+              </option>
+            ))}
+          </select>
+
+          <Button
+            appearance="primary"
+            onClick={handleExportExcel}
+            disabled={filteredRequests.length === 0}
+          >
+            Export Excel
+          </Button>
+        </div>
+      )}
 
       {subTab === 'requests' ? (
         filteredRequests.length === 0 ? (
@@ -951,28 +1205,34 @@ export const HRAdvisorsPage: React.FC = () => {
             <Table className={styles.table}>
               <TableHeader className={styles.tableHeader}>
                 <TableRow>
-                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colEmployee}`}>
-                    Employee
-                  </TableHeaderCell>
-                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colEmail}`}>
-                    Email
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colEmployeeId}`}>
+                    Employee ID
                   </TableHeaderCell>
                   <TableHeaderCell
-                    className={`${styles.tableHeaderCell} ${styles.colBusinessUnit}`}
+                    className={`${styles.tableHeaderCell} ${styles.colEmployeeName}`}
                   >
-                    Business Unit
+                    Employee Name
                   </TableHeaderCell>
-                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colDepartment}`}>
-                    Department
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colLocation}`}>
+                    Location
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colGender}`}>
+                    Gender
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colFunction}`}>
+                    Function
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colLevel}`}>
+                    Level
                   </TableHeaderCell>
                   <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colDate}`}>
-                    Date of Exit
+                    Date of leaving
+                  </TableHeaderCell>
+                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colReason}`}>
+                    Reason for leaving
                   </TableHeaderCell>
                   <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colStatus}`}>
-                    DBS Status
-                  </TableHeaderCell>
-                  <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colStatus}`}>
-                    HR Status
+                    Approval Status
                   </TableHeaderCell>
                   <TableHeaderCell className={`${styles.tableHeaderCell} ${styles.colActions}`}>
                     Actions
@@ -980,54 +1240,80 @@ export const HRAdvisorsPage: React.FC = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {paginatedRequests.map(req => (
-                  <TableRow key={req.Id} className={styles.tableRow}>
-                    <TableCell
-                      className={`${styles.tableCell} ${styles.colEmployee}`}
-                      title={req.Title}
-                    >
-                      {req.Title}
-                    </TableCell>
-                    <TableCell
-                      className={`${styles.tableCell} ${styles.colEmail}`}
-                      title={req.Email}
-                    >
-                      {req.Email}
-                    </TableCell>
-                    <TableCell
-                      className={`${styles.tableCell} ${styles.colBusinessUnit}`}
-                      title={req.Business_x0020_Unit?.Title || 'N/A'}
-                    >
-                      {req.Business_x0020_Unit?.Title || 'N/A'}
-                    </TableCell>
-                    <TableCell
-                      className={`${styles.tableCell} ${styles.colDepartment}`}
-                      title={req.Department?.Title || 'N/A'}
-                    >
-                      {req.Department?.Title || 'N/A'}
-                    </TableCell>
-                    <TableCell className={`${styles.tableCell} ${styles.colDate}`}>
-                      {req.Date ? new Date(req.Date).toLocaleDateString() : 'N/A'}
-                    </TableCell>
-                    <TableCell className={`${styles.tableCell} ${styles.colStatus}`}>
-                      {req.DBS_x0020_Status || 'Pending'}
-                    </TableCell>
-                    <TableCell className={`${styles.tableCell} ${styles.colStatus}`}>
-                      {req.HR_x0020_Status || 'Pending'}
-                    </TableCell>
-                    <TableCell className={`${styles.tableCell} ${styles.colActions}`}>
-                      <Button
-                        className={styles.viewBtn}
-                        appearance="secondary"
-                        size="small"
-                        icon={<EyeRegular />}
-                        onClick={() => handleOpenView(req)}
+                {paginatedRequests.map(req => {
+                  const functionValue = getFunctionValue(req);
+                  return (
+                    <TableRow key={req.Id} className={styles.tableRow}>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colEmployeeId}`}
+                        title={req.Company_x0020_No || 'N/A'}
                       >
-                        View
-                      </Button>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                        {req.Company_x0020_No || 'N/A'}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colEmployeeName}`}
+                        title={req.Title}
+                      >
+                        {req.Title}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colLocation}`}
+                        title={req.Location || 'N/A'}
+                      >
+                        {req.Location || 'N/A'}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colGender}`}
+                        title={req.Gender || 'N/A'}
+                      >
+                        {req.Gender || 'N/A'}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colFunction}`}
+                        title={functionValue}
+                      >
+                        {functionValue}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colLevel}`}
+                        title={req.Level || 'N/A'}
+                      >
+                        {req.Level || 'N/A'}
+                      </TableCell>
+                      <TableCell className={`${styles.tableCell} ${styles.colDate}`}>
+                        {formatTableDate(req.Date)}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colReason}`}
+                        title={req.Reason_x0020_of_x0020_Exit || 'N/A'}
+                      >
+                        {req.Reason_x0020_of_x0020_Exit || 'N/A'}
+                      </TableCell>
+                      <TableCell
+                        className={`${styles.tableCell} ${styles.colStatus}`}
+                        title={getRequestOverallStatus(req)}
+                      >
+                        <Badge
+                          className={getStatusClass(getRequestOverallStatus(req))}
+                          appearance="filled"
+                        >
+                          {getRequestOverallStatus(req)}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className={`${styles.tableCell} ${styles.colActions}`}>
+                        <Button
+                          className={styles.viewBtn}
+                          appearance="secondary"
+                          size="small"
+                          icon={<EyeRegular />}
+                          onClick={() => handleOpenView(req)}
+                        >
+                          View
+                        </Button>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
               </TableBody>
             </Table>
             <div className={styles.pagination}>
@@ -1154,7 +1440,9 @@ export const HRAdvisorsPage: React.FC = () => {
 
                 <div className={styles.summaryLineRow}>
                   <Text className={styles.summaryLineLabel}>Job Title:</Text>
-                  <Text className={styles.summaryDottedValue} />
+                  <Text className={styles.summaryDottedValue}>
+                    {formatSummaryValue('Job_x0020_Title', selectedRequest.Job_x0020_Title)}
+                  </Text>
                   <Text className={styles.summaryLineLabel}>Department</Text>
                   <Text className={styles.summaryDottedValue}>
                     {selectedRequest.Department?.Title || ''}
@@ -1166,7 +1454,10 @@ export const HRAdvisorsPage: React.FC = () => {
                     Reason for Separation (Resignation/ Termination/Contract End etc.,)
                   </Text>
                   <Text className={styles.summaryDottedValue}>
-                    {formatSummaryValue('Remarks', selectedRequest.Remarks)}
+                    {formatSummaryValue(
+                      'Reason_x0020_of_x0020_Exit',
+                      selectedRequest.Reason_x0020_of_x0020_Exit
+                    )}
                   </Text>
                 </div>
 
@@ -1214,7 +1505,9 @@ export const HRAdvisorsPage: React.FC = () => {
                     </div>
                   </div>
                   <div className={styles.summaryContactRow}>
-                    <div className={styles.summaryContactCell}>P. O. Box:</div>
+                    <div className={styles.summaryContactCell}>
+                      P. O. Box: {formatSummaryValue('Address', selectedRequest.Address)}
+                    </div>
                     <div className={styles.summaryContactCell}>Physical Address:</div>
                   </div>
                 </div>
@@ -1279,28 +1572,36 @@ export const HRAdvisorsPage: React.FC = () => {
                         <span className={styles.summaryDottedValue}>{sectionComments}</span>
                       </div>
 
-                      {roleTitle !== 'Line Manager' && (
-                        <div className={styles.summarySignatureRow}>
+                      <div className={styles.summarySignatureRow}>
+                        <span
+                          className={`${styles.summarySignatureField} ${styles.summarySignatureNameField}`}
+                        >
+                          <span>Name:</span>
+                          <span className={styles.summarySignatureLine}>{assignedApprover}</span>
+                        </span>
+                        <span
+                          className={`${styles.summarySignatureField} ${styles.summarySignatureSignField}`}
+                        >
+                          <span>E-Signature:</span>
                           <span
-                            className={`${styles.summarySignatureField} ${styles.summarySignatureNameField}`}
+                            className={`${styles.summarySignatureLine} ${styles.summaryESignature}`}
                           >
-                            <span>Name:</span>
-                            <span className={styles.summarySignatureLine}>{assignedApprover}</span>
+                            {normalize(sectionStatus) === 'approved' ? (
+                              <span className={styles.summaryApprovedBadge}>
+                                {'\u2713'} Approved
+                              </span>
+                            ) : (
+                              ''
+                            )}
                           </span>
-                          <span
-                            className={`${styles.summarySignatureField} ${styles.summarySignatureSignField}`}
-                          >
-                            <span>Signature:</span>
-                            <span className={styles.summarySignatureLine} />
-                          </span>
-                          <span
-                            className={`${styles.summarySignatureField} ${styles.summarySignatureDateField}`}
-                          >
-                            <span>Date:</span>
-                            <span className={styles.summarySignatureLine}>{approvalDate}</span>
-                          </span>
-                        </div>
-                      )}
+                        </span>
+                        <span
+                          className={`${styles.summarySignatureField} ${styles.summarySignatureDateField}`}
+                        >
+                          <span>Date:</span>
+                          <span className={styles.summarySignatureLine}>{approvalDate}</span>
+                        </span>
+                      </div>
                     </div>
                   );
                 })}
@@ -1379,6 +1680,12 @@ export const HRAdvisorsPage: React.FC = () => {
                       <Text className={styles.panelFieldLabel}>Level</Text>
                       <Text className={styles.panelFieldValue}>
                         {selectedRequest.Level || 'N/A'}
+                      </Text>
+                    </div>
+                    <div className={styles.panelGridItem}>
+                      <Text className={styles.panelFieldLabel}>Reason for leaving</Text>
+                      <Text className={styles.panelFieldValue}>
+                        {selectedRequest.Reason_x0020_of_x0020_Exit || 'N/A'}
                       </Text>
                     </div>
                   </div>

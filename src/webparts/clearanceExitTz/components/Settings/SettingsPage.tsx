@@ -51,6 +51,14 @@ import {
   createDepartment,
   updateDepartment,
   deleteDepartment,
+  getLocations,
+  createLocation,
+  updateLocation,
+  deleteLocation,
+  getLevels,
+  createLevel,
+  updateLevel,
+  deleteLevel,
   getApprovers,
   createApprover,
   updateApprover,
@@ -60,6 +68,8 @@ import type {
   IPersonResult,
   IBusinessUnit,
   IDepartment,
+  ILocation,
+  ILevel,
   IApproverRole,
   IApprover,
   RoleType,
@@ -415,7 +425,13 @@ const useStyles = makeStyles({
 });
 
 // Types
-export type SettingCategory = 'businessUnits' | 'departments' | 'approvers' | 'userRoles';
+export type SettingCategory =
+  | 'businessUnits'
+  | 'departments'
+  | 'locations'
+  | 'levels'
+  | 'approvers'
+  | 'userRoles';
 type UserRolesSubTab = 'managerialRoles' | 'approverRoles';
 type ApproversSubTab = 'managers' | 'approvers';
 
@@ -462,6 +478,18 @@ const settingCards: ISettingCardConfig[] = [
     icon: <BuildingRegular />,
   },
   {
+    key: 'locations',
+    title: 'Locations',
+    description: 'Manage request locations',
+    icon: <BuildingRegular />,
+  },
+  {
+    key: 'levels',
+    title: 'Levels',
+    description: 'Manage employee levels',
+    icon: <OrganizationRegular />,
+  },
+  {
     key: 'userRoles',
     title: 'User Roles',
     description: 'Manage managerial and approver roles',
@@ -479,6 +507,8 @@ const settingCards: ISettingCardConfig[] = [
 const tableColumnsMap: Record<string, string[]> = {
   businessUnits: ['Name', 'Description', 'Actions'],
   departments: ['Name', 'Description', 'Actions'],
+  locations: ['Name', 'Actions'],
+  levels: ['Name', 'Description', 'Actions'],
   managerialRoles: ['Name', 'Description', 'Actions'],
   approverRoles: ['Name', 'Description', 'Actions'],
   managers: ['Name', 'Email', 'Role', 'Actions'],
@@ -561,6 +591,27 @@ export const SettingsPage: React.FC = () => {
               id: dept.Id,
               name: dept.Title,
               description: dept.Description,
+            }))
+          );
+          break;
+        }
+        case 'locations': {
+          const locations = await getLocations();
+          setData(
+            locations.map((location: ILocation) => ({
+              id: location.Id,
+              name: location.Title,
+            }))
+          );
+          break;
+        }
+        case 'levels': {
+          const levels = await getLevels();
+          setData(
+            levels.map((level: ILevel) => ({
+              id: level.Id,
+              name: level.Title,
+              description: level.Description,
             }))
           );
           break;
@@ -796,6 +847,12 @@ export const SettingsPage: React.FC = () => {
         case 'departments':
           await deleteDepartment(item.id);
           break;
+        case 'locations':
+          await deleteLocation(item.id);
+          break;
+        case 'levels':
+          await deleteLevel(item.id);
+          break;
         case 'managerialRoles':
         case 'approverRoles':
           await deleteApproverRole(item.id);
@@ -866,6 +923,34 @@ export const SettingsPage: React.FC = () => {
               Description: formData.description || '',
             });
             setSuccessMessage('Department updated successfully.');
+          }
+          break;
+        case 'locations':
+          if (formMode === 'add') {
+            await createLocation({
+              Title: formData.name || '',
+            });
+            setSuccessMessage('Location created successfully.');
+          } else if (formMode === 'edit' && selectedItem) {
+            await updateLocation(selectedItem.id, {
+              Title: formData.name || '',
+            });
+            setSuccessMessage('Location updated successfully.');
+          }
+          break;
+        case 'levels':
+          if (formMode === 'add') {
+            await createLevel({
+              Title: formData.name || '',
+              Description: formData.description || '',
+            });
+            setSuccessMessage('Level created successfully.');
+          } else if (formMode === 'edit' && selectedItem) {
+            await updateLevel(selectedItem.id, {
+              Title: formData.name || '',
+              Description: formData.description || '',
+            });
+            setSuccessMessage('Level updated successfully.');
           }
           break;
         case 'managerialRoles':
@@ -1093,9 +1178,9 @@ export const SettingsPage: React.FC = () => {
                         <TableCell className={styles.tableCell}>{item.email || '-'}</TableCell>
                         <TableCell className={styles.tableCell}>{item.role || '-'}</TableCell>
                       </>
-                    ) : (
+                    ) : currentColumns.indexOf('Description') !== -1 ? (
                       <TableCell className={styles.tableCell}>{item.description || '-'}</TableCell>
-                    )}
+                    ) : undefined}
                     <TableCell className={styles.tableCell}>
                       <span
                         className={styles.viewLink}
@@ -1300,16 +1385,18 @@ export const SettingsPage: React.FC = () => {
                 readOnly={isViewMode}
               />
             </Field>
-            <Field label="Description">
-              <Input
-                value={formData.description || ''}
-                onChange={(_e: React.ChangeEvent<HTMLInputElement>, d: { value: string }) =>
-                  setFormData(prev => ({ ...prev, description: d.value }))
-                }
-                placeholder="Enter description"
-                readOnly={isViewMode}
-              />
-            </Field>
+            {effectiveSubCategory !== 'locations' && (
+              <Field label="Description">
+                <Input
+                  value={formData.description || ''}
+                  onChange={(_e: React.ChangeEvent<HTMLInputElement>, d: { value: string }) =>
+                    setFormData(prev => ({ ...prev, description: d.value }))
+                  }
+                  placeholder="Enter description"
+                  readOnly={isViewMode}
+                />
+              </Field>
+            )}
           </>
         )}
 

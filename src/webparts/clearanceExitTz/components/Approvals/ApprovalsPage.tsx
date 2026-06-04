@@ -572,7 +572,8 @@ export const ApprovalsPage: React.FC = () => {
 
   const isCurrentUserAssignedToRole = React.useCallback(
     (request: IRequest, role: IApprovalRoleConfig): boolean => {
-      if (isExemptUser) return true;
+      // Approvals are limited to the actual assigned approver for each role,
+      // including Admins/HR Advisors (their org-wide view lives in the HR Advisors page).
       if (!currentUserEmail) return false;
 
       const assignedApproverEmail = role.emailField ? String(request[role.emailField] || '') : '';
@@ -584,7 +585,7 @@ export const ApprovalsPage: React.FC = () => {
       const assignedApproverName = String(request[role.approverField] || '');
       return assignedApproverName.trim().toLowerCase() === currentUserName.toLowerCase();
     },
-    [isExemptUser, currentUserEmail, currentUserName]
+    [currentUserEmail, currentUserName]
   );
 
   // Workflow rule:
@@ -619,29 +620,20 @@ export const ApprovalsPage: React.FC = () => {
   );
 
   // Keep only tabs that still have pending actionable requests.
-  // For HR/DBS, keep tabs visible once requests have reached that stage.
+  // Applies to every role (including HR/DBS): once a tab has no pending
+  // requests assigned to the user, it disappears.
   const roleTabs = React.useMemo(() => {
     return visibleRoles.filter(role =>
       allRequests.some(req => {
         if (!isRoleActionAvailable(req, role)) return false;
         if (!isCurrentUserAssignedToRole(req, role)) return false;
 
-        const roleStatus = getNormalizedRoleStatus(req, role);
-        const isHrOrDbsRole = role.roleTitle === 'HR Approver' || role.roleTitle === 'DBS Approver';
-
-        // HR/DBS tabs remain visible once any request reaches their stage.
-        if (isHrOrDbsRole) {
-          return roleStatus === 'Pending' || roleStatus === 'Approved' || roleStatus === 'Rejected';
-        }
-
-        // Other tabs remain pending-queue only.
-        return roleStatus === 'Pending';
+        return getNormalizedRoleStatus(req, role) === 'Pending';
       })
     );
   }, [
     visibleRoles,
     allRequests,
-    isExemptUser,
     isRoleActionAvailable,
     isCurrentUserAssignedToRole,
     getNormalizedRoleStatus,
@@ -780,11 +772,39 @@ export const ApprovalsPage: React.FC = () => {
       const updatePayload: Record<string, string> = {
         [activeRole.commentsField]: approvalComment,
         [activeRole.statusField]: action,
+        // Record the user who actually performed the action so the summary/PDF
+        // reflect the real approver (e.g. after a reroute or an HR/Admin acting on behalf).
+        [String(activeRole.approverField)]: currentUserName,
       };
+
+      if (activeRole.emailField) {
+        updatePayload[String(activeRole.emailField)] = currentUserEmail;
+      }
 
       activeRoleExtraFields.forEach(f => {
         updatePayload[String(f.field)] = roleExtraFieldValues[String(f.field)] || '';
       });
+
+      // Recompute the overall request status across all assigned stages so views
+      // (My Requests, HR Advisors) reflect completion instead of staying "Pending".
+      const norm = (v: unknown): string =>
+        String(v || '')
+          .trim()
+          .toLowerCase();
+      const assignedRoles = APPROVAL_ROLES.filter(role =>
+        Boolean(String(selectedRequest[role.approverField] || '').trim())
+      );
+      const statusFor = (role: IApprovalRoleConfig): string =>
+        role.statusField === activeRole.statusField
+          ? action
+          : (selectedRequest[role.statusField] as string) || '';
+      if (assignedRoles.length > 0) {
+        if (assignedRoles.some(role => norm(statusFor(role)) === 'rejected')) {
+          updatePayload.Status = 'Rejected';
+        } else if (assignedRoles.every(role => norm(statusFor(role)) === 'approved')) {
+          updatePayload.Status = 'Approved';
+        }
+      }
 
       await updateRequest(selectedRequest.Id, updatePayload);
 
@@ -898,6 +918,12 @@ export const ApprovalsPage: React.FC = () => {
             <div>
               <Text className={styles.detailLabel}>Level</Text>
               <Text className={styles.detailValue}>{selectedRequest.Level || 'N/A'}</Text>
+            </div>
+            <div>
+              <Text className={styles.detailLabel}>Reason for leaving</Text>
+              <Text className={styles.detailValue}>
+                {selectedRequest.Reason_x0020_of_x0020_Exit || 'N/A'}
+              </Text>
             </div>
             <div>
               <Text className={styles.detailLabel}>Date of Exit</Text>

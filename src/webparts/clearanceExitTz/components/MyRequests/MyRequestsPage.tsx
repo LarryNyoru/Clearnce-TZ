@@ -58,11 +58,36 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({ userName, userE
   const [isLoading, setIsLoading] = React.useState(true);
   const [error, setError] = React.useState<string | null>(null);
 
+  // Derive the overall status from the per-stage approver statuses so a fully
+  // approved request no longer shows as "Pending" (the stored Status may lag).
+  const deriveStatus = (spRequest: ISharePointRequest): IRequest['status'] => {
+    const stages: Array<{ approver: keyof ISharePointRequest; status: keyof ISharePointRequest }> =
+      [
+        { approver: 'Line_x0020_Manager_x0020_Approve', status: 'Line_x0020_Manager_x0020_Status' },
+        { approver: 'Staff_x0020_Shop_x0020_Approver', status: 'Staff_x0020_Status' },
+        { approver: 'Sacco_x0020_Approver', status: 'Sacco_x0020_Status' },
+        { approver: 'Clinic_x0020_Approver', status: 'Clinic_x0020_Status' },
+        { approver: 'Finance_x0020_Approver', status: 'Finance_x0020_Status' },
+        { approver: 'Security_x0020_Approver', status: 'Security_x0020_Status' },
+        { approver: 'HR_x0020_Business_x0020_Partner_', status: 'HR_x0020_Status' },
+        { approver: 'DBS_x0020_Approver', status: 'DBS_x0020_Status' },
+      ];
+    const norm = (v: unknown): string =>
+      String(v || '')
+        .trim()
+        .toLowerCase();
+    const assigned = stages.filter(s => String(spRequest[s.approver] || '').trim());
+    if (assigned.length === 0) return (spRequest.Status as IRequest['status']) || 'Pending';
+    if (assigned.some(s => norm(spRequest[s.status]) === 'rejected')) return 'Rejected';
+    if (assigned.every(s => norm(spRequest[s.status]) === 'approved')) return 'Approved';
+    return (spRequest.Status as IRequest['status']) || 'Pending';
+  };
+
   // Transform SharePoint data to IRequest format
   const transformRequest = (spRequest: ISharePointRequest): IRequest => ({
     id: String(spRequest.Id),
     dateSubmitted: spRequest.Created ? new Date(spRequest.Created).toISOString().split('T')[0] : '',
-    status: (spRequest.Status as IRequest['status']) || 'Pending',
+    status: deriveStatus(spRequest),
     // Employee Details
     name: spRequest.Title,
     personalEmail: spRequest.Email,
@@ -72,12 +97,16 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({ userName, userE
     department: spRequest.Department?.Title || '',
     departmentId: spRequest.DepartmentId,
     mobileNumber: spRequest.Mobile_x0020_Number || '',
+    jobTitle: spRequest.Job_x0020_Title || '',
+    address: spRequest.Address || '',
     country: spRequest.Country || '',
     location: spRequest.Location || '',
     gender: spRequest.Gender || '',
     level: spRequest.Level || '',
     // Request Details
     dateOfExit: spRequest.Date || '',
+    reasonOfExit: spRequest.Reason_x0020_of_x0020_Exit || '',
+    otherReasonOfExit: '',
     remarks: spRequest.Remarks || '',
     // Approvers
     lineManagerApprover: spRequest.Line_x0020_Manager_x0020_Approve || '',

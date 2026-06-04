@@ -26,11 +26,20 @@ import '@pnp/sp/site-users';
 import {
   getBusinessUnits,
   getDepartments,
+  getLocations,
+  getLevels,
   getApprovers,
   createRequest,
   searchPeople,
 } from '../../services';
-import type { IBusinessUnit, IDepartment, IApprover, IPersonResult } from '../../services';
+import type {
+  IBusinessUnit,
+  IDepartment,
+  ILocation,
+  ILevel,
+  IApprover,
+  IPersonResult,
+} from '../../services';
 
 // Use require to avoid import-x parser issues with yup ESM entrypoint.
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -306,12 +315,16 @@ export interface IClearanceFormValues {
   department: string;
   departmentId: number | undefined; // Lookup ID for SharePoint
   mobileNumber: string;
+  jobTitle: string;
+  address: string;
   country: string;
   location: string;
   gender: string;
   level: string;
   // Request Details
   dateOfExit: string;
+  reasonOfExit: string;
+  otherReasonOfExit: string;
   remarks: string;
   // Approvers Details (storing approver names)
   lineManagerApprover: string;
@@ -336,11 +349,15 @@ export const defaultFormValues: IClearanceFormValues = {
   department: '',
   departmentId: undefined,
   mobileNumber: '',
+  jobTitle: '',
+  address: '',
   country: '',
   location: '',
   gender: '',
   level: '',
   dateOfExit: '',
+  reasonOfExit: '',
+  otherReasonOfExit: '',
   remarks: '',
   lineManagerApprover: '',
   staffShopApprover: '',
@@ -370,6 +387,8 @@ const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.objec
     mobileNumber: Yup.string()
       .required('Mobile number is required')
       .matches(/^[+]?[\d\s-]+$/, 'Please enter a valid phone number'),
+    jobTitle: Yup.string(),
+    address: Yup.string(),
     country: Yup.string(),
     location: Yup.string(),
     gender: Yup.string(),
@@ -378,6 +397,15 @@ const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.objec
     dateOfExit: Yup.date()
       .required('Date of exit is required')
       .min(new Date(), 'Date of exit must be in the future'),
+    reasonOfExit: Yup.string().required('Reason for leaving is required'),
+    otherReasonOfExit: Yup.string().test(
+      'other-reason-required',
+      'Please provide the other reason for leaving',
+      function (value: string | undefined): boolean {
+        const parent = this.parent as IClearanceFormValues;
+        return parent.reasonOfExit !== 'Other' || Boolean(value?.trim());
+      }
+    ),
     remarks: Yup.string().max(500, 'Remarks cannot exceed 500 characters'),
     // Approvers Details
     lineManagerApprover: Yup.string().required('Line manager approver is required'),
@@ -487,6 +515,8 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
   // State for dropdown data from SharePoint
   const [businessUnits, setBusinessUnits] = React.useState<IBusinessUnit[]>([]);
   const [departments, setDepartments] = React.useState<IDepartment[]>([]);
+  const [locations, setLocations] = React.useState<ILocation[]>([]);
+  const [levels, setLevels] = React.useState<ILevel[]>([]);
   const [approvers, setApprovers] = React.useState<IApprover[]>([]);
   const [isLoadingData, setIsLoadingData] = React.useState(true);
   const [loadError, setLoadError] = React.useState<string | undefined>(undefined);
@@ -525,14 +555,19 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
       setLoadError(undefined);
 
       try {
-        const [businessUnitsData, departmentsData, approversData] = await Promise.all([
-          getBusinessUnits(),
-          getDepartments(),
-          getApprovers(),
-        ]);
+        const [businessUnitsData, departmentsData, locationsData, levelsData, approversData] =
+          await Promise.all([
+            getBusinessUnits(),
+            getDepartments(),
+            getLocations(),
+            getLevels(),
+            getApprovers(),
+          ]);
 
         setBusinessUnits(businessUnitsData);
         setDepartments(departmentsData);
+        setLocations(locationsData);
+        setLevels(levelsData);
         setApprovers(approversData);
       } catch (error) {
         console.error('Error fetching form data:', error);
@@ -555,6 +590,22 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
     value: String(dept.Id),
     label: dept.Title,
   }));
+
+  const locationOptions = locations.map(location => ({
+    value: location.Title,
+    label: location.Title,
+  }));
+
+  const levelOptions = levels.map(level => ({
+    value: level.Title,
+    label: level.Title,
+  }));
+
+  const reasonOfExitOptions = [
+    { value: 'Termination', label: 'Termination' },
+    { value: 'Resignation', label: 'Resignation' },
+    { value: 'Other', label: 'Other' },
+  ];
 
   // Normalize role text to avoid mismatches from accidental extra spaces/casing
   const normalizeRoleText = (value: string | undefined): string =>
@@ -613,11 +664,15 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Company_x0020_No: values.companyNo,
           DepartmentId: values.departmentId,
           Mobile_x0020_Number: values.mobileNumber,
+          Job_x0020_Title: values.jobTitle,
+          Address: values.address,
           Country: values.country,
           Location: values.location,
           Gender: values.gender,
           Level: values.level,
           Date: values.dateOfExit,
+          Reason_x0020_of_x0020_Exit:
+            values.reasonOfExit === 'Other' ? values.otherReasonOfExit.trim() : values.reasonOfExit,
           Remarks: values.remarks,
           Line_x0020_Manager_x0020_Approve: values.lineManagerApprover,
           Line_x0020_Manager_x0020_Email:
@@ -1195,6 +1250,44 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           </Field>
 
           <Field
+            label="Job title"
+            validationState={getFieldValidationState('jobTitle')}
+            validationMessage={getFieldError('jobTitle')}
+          >
+            <Input
+              id="jobTitle"
+              name="jobTitle"
+              placeholder="Enter job title"
+              value={formik.values.jobTitle}
+              onChange={(_e, data) =>
+                formik.setFieldValue('jobTitle', data.value).catch(() => undefined)
+              }
+              onBlur={formik.handleBlur}
+              readOnly={isViewMode}
+              className={isViewMode ? styles.readOnlyField : undefined}
+            />
+          </Field>
+
+          <Field
+            label="Address"
+            validationState={getFieldValidationState('address')}
+            validationMessage={getFieldError('address')}
+          >
+            <Input
+              id="address"
+              name="address"
+              placeholder="Enter physical address"
+              value={formik.values.address}
+              onChange={(_e, data) =>
+                formik.setFieldValue('address', data.value).catch(() => undefined)
+              }
+              onBlur={formik.handleBlur}
+              readOnly={isViewMode}
+              className={isViewMode ? styles.readOnlyField : undefined}
+            />
+          </Field>
+
+          <Field
             label="Country"
             validationState={getFieldValidationState('country')}
             validationMessage={getFieldError('country')}
@@ -1213,24 +1306,18 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
             />
           </Field>
 
-          <Field
+          <SelectField
             label="Location"
-            validationState={getFieldValidationState('location')}
-            validationMessage={getFieldError('location')}
-          >
-            <Input
-              id="location"
-              name="location"
-              placeholder="Enter Location"
-              value={formik.values.location}
-              onChange={(_e, data) =>
-                formik.setFieldValue('location', data.value).catch(() => undefined)
-              }
-              onBlur={formik.handleBlur}
-              readOnly={isViewMode}
-              className={isViewMode ? styles.readOnlyField : undefined}
-            />
-          </Field>
+            name="location"
+            value={formik.values.location}
+            options={locationOptions}
+            onChange={value => formik.setFieldValue('location', value).catch(() => undefined)}
+            onBlur={() => formik.setFieldTouched('location', true)}
+            placeholder="Select location"
+            readOnly={isViewMode}
+            error={formik.errors.location}
+            touched={formik.touched.location}
+          />
 
           <SelectField
             label="Gender"
@@ -1248,24 +1335,18 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
             touched={formik.touched.gender}
           />
 
-          <Field
+          <SelectField
             label="Level"
-            validationState={getFieldValidationState('level')}
-            validationMessage={getFieldError('level')}
-          >
-            <Input
-              id="level"
-              name="level"
-              placeholder="Enter Level"
-              value={formik.values.level}
-              onChange={(_e, data) =>
-                formik.setFieldValue('level', data.value).catch(() => undefined)
-              }
-              onBlur={formik.handleBlur}
-              readOnly={isViewMode}
-              className={isViewMode ? styles.readOnlyField : undefined}
-            />
-          </Field>
+            name="level"
+            value={formik.values.level}
+            options={levelOptions}
+            onChange={value => formik.setFieldValue('level', value).catch(() => undefined)}
+            onBlur={() => formik.setFieldTouched('level', true)}
+            placeholder="Select level"
+            readOnly={isViewMode}
+            error={formik.errors.level}
+            touched={formik.touched.level}
+          />
         </div>
       </div>
 
@@ -1294,6 +1375,56 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               className={isViewMode ? styles.readOnlyField : undefined}
             />
           </Field>
+
+          {isViewMode ? (
+            <Field label="Reason for leaving">
+              <Input
+                id="reasonOfExit"
+                name="reasonOfExit"
+                value={formik.values.reasonOfExit}
+                readOnly
+                className={styles.readOnlyField}
+              />
+            </Field>
+          ) : (
+            <SelectField
+              label="Reason for leaving"
+              name="reasonOfExit"
+              value={formik.values.reasonOfExit}
+              options={reasonOfExitOptions}
+              onChange={value => {
+                formik.setFieldValue('reasonOfExit', value).catch(() => undefined);
+                if (value !== 'Other') {
+                  formik.setFieldValue('otherReasonOfExit', '').catch(() => undefined);
+                }
+              }}
+              onBlur={() => formik.setFieldTouched('reasonOfExit', true)}
+              placeholder="Select reason for leaving"
+              required
+              error={formik.errors.reasonOfExit}
+              touched={formik.touched.reasonOfExit}
+            />
+          )}
+
+          {!isViewMode && formik.values.reasonOfExit === 'Other' && (
+            <Field
+              label="Other reason"
+              required
+              validationState={getFieldValidationState('otherReasonOfExit')}
+              validationMessage={getFieldError('otherReasonOfExit')}
+            >
+              <Input
+                id="otherReasonOfExit"
+                name="otherReasonOfExit"
+                placeholder="Enter reason for leaving"
+                value={formik.values.otherReasonOfExit}
+                onChange={(_e, data) =>
+                  formik.setFieldValue('otherReasonOfExit', data.value).catch(() => undefined)
+                }
+                onBlur={formik.handleBlur}
+              />
+            </Field>
+          )}
 
           <Field
             label="Remarks"
