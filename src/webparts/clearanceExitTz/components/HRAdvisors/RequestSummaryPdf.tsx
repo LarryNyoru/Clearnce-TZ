@@ -203,6 +203,11 @@ const styles = StyleSheet.create({
   confirmationBlock: {
     marginTop: 10,
   },
+  confirmationStatement: {
+    fontSize: 11,
+    fontWeight: 700,
+    color: '#107c10',
+  },
   confirmationRow: {
     display: 'flex',
     flexDirection: 'row',
@@ -475,9 +480,11 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
           </View>
           <View style={styles.contactRow}>
             <Text style={styles.contactCell}>
-              P. O. Box: {formatPdfValue('Address', request.Address, formatValue)}
+              P. O. Box: {formatPdfValue('POBOX', request.POBOX, formatValue)}
             </Text>
-            <Text style={styles.contactCellLast}>Physical Address:</Text>
+            <Text style={styles.contactCellLast}>
+              Physical Address: {formatPdfValue('Address', request.Address, formatValue)}
+            </Text>
           </View>
         </View>
       </View>
@@ -535,20 +542,9 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
 
       <View style={styles.confirmationBlock}>
         <Text style={styles.partTitle}>PART C: CONFIRMATION &amp; SIGNATURES</Text>
-        <View style={styles.confirmationRow}>
-          <Text style={styles.confirmationNumber}>i.</Text>
-          <Text style={styles.inlineLabel}>Employee Name</Text>
-          <Text style={styles.inlineValue}>{request.Title}</Text>
-          <Text style={styles.inlineLabel}>Signature/Date</Text>
-          <Text style={styles.inlineValue} />
-        </View>
-        <View style={styles.confirmationRow}>
-          <Text style={styles.confirmationNumber}>ii.</Text>
-          <Text style={styles.inlineLabel}>HR Data Clerk (Records)</Text>
-          <Text style={styles.inlineValue} />
-          <Text style={styles.inlineLabel}>Signature/ Date</Text>
-          <Text style={styles.inlineValue} />
-        </View>
+        <Text style={styles.confirmationStatement}>
+          This document has been electronically signed by all parties
+        </Text>
       </View>
     </Page>
   </Document>

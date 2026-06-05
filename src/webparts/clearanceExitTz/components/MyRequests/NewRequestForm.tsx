@@ -317,6 +317,7 @@ export interface IClearanceFormValues {
   mobileNumber: string;
   jobTitle: string;
   address: string;
+  poBox: string;
   country: string;
   location: string;
   gender: string;
@@ -351,6 +352,7 @@ export const defaultFormValues: IClearanceFormValues = {
   mobileNumber: '',
   jobTitle: '',
   address: '',
+  poBox: '',
   country: '',
   location: '',
   gender: '',
@@ -389,6 +391,7 @@ const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.objec
       .matches(/^[+]?[\d\s-]+$/, 'Please enter a valid phone number'),
     jobTitle: Yup.string(),
     address: Yup.string(),
+    poBox: Yup.string(),
     country: Yup.string(),
     location: Yup.string(),
     gender: Yup.string(),
@@ -666,6 +669,7 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
           Mobile_x0020_Number: values.mobileNumber,
           Job_x0020_Title: values.jobTitle,
           Address: values.address,
+          POBOX: values.poBox,
           Country: values.country,
           Location: values.location,
           Gender: values.gender,
@@ -1280,6 +1284,25 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               value={formik.values.address}
               onChange={(_e, data) =>
                 formik.setFieldValue('address', data.value).catch(() => undefined)
+              }
+              onBlur={formik.handleBlur}
+              readOnly={isViewMode}
+              className={isViewMode ? styles.readOnlyField : undefined}
+            />
+          </Field>
+
+          <Field
+            label="P. O. Box"
+            validationState={getFieldValidationState('poBox')}
+            validationMessage={getFieldError('poBox')}
+          >
+            <Input
+              id="poBox"
+              name="poBox"
+              placeholder="Enter P. O. Box"
+              value={formik.values.poBox}
+              onChange={(_e, data) =>
+                formik.setFieldValue('poBox', data.value).catch(() => undefined)
               }
               onBlur={formik.handleBlur}
               readOnly={isViewMode}

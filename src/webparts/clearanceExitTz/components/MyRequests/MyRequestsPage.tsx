@@ -99,6 +99,7 @@ export const MyRequestsPage: React.FC<IMyRequestsPageProps> = ({ userName, userE
     mobileNumber: spRequest.Mobile_x0020_Number || '',
     jobTitle: spRequest.Job_x0020_Title || '',
     address: spRequest.Address || '',
+    poBox: spRequest.POBOX || '',
     country: spRequest.Country || '',
     location: spRequest.Location || '',
     gender: spRequest.Gender || '',

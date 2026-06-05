@@ -445,6 +445,10 @@ const useStyles = makeStyles({
   summaryConfirmation: {
     marginTop: tokens.spacingVerticalXL,
   },
+  summaryConfirmationStatement: {
+    fontWeight: tokens.fontWeightSemibold,
+    color: '#107c10',
+  },
   summaryFooter: {
     textAlign: 'center',
     color: '#4f4f4f',
@@ -1506,9 +1510,11 @@ export const HRAdvisorsPage: React.FC = () => {
                   </div>
                   <div className={styles.summaryContactRow}>
                     <div className={styles.summaryContactCell}>
-                      P. O. Box: {formatSummaryValue('Address', selectedRequest.Address)}
+                      P. O. Box: {formatSummaryValue('POBOX', selectedRequest.POBOX)}
                     </div>
-                    <div className={styles.summaryContactCell}>Physical Address:</div>
+                    <div className={styles.summaryContactCell}>
+                      Physical Address: {formatSummaryValue('Address', selectedRequest.Address)}
+                    </div>
                   </div>
                 </div>
 
@@ -1610,18 +1616,9 @@ export const HRAdvisorsPage: React.FC = () => {
                   <Text className={styles.summaryPartTitle}>
                     PART C: CONFIRMATION &amp; SIGNATURES
                   </Text>
-                  <div className={styles.summaryLineRow}>
-                    <Text className={styles.summaryLineLabel}>i. Employee Name</Text>
-                    <Text className={styles.summaryDottedValue}>{selectedRequest.Title}</Text>
-                    <Text className={styles.summaryLineLabel}>Signature/Date</Text>
-                    <Text className={styles.summaryDottedValue} />
-                  </div>
-                  <div className={styles.summaryLineRow}>
-                    <Text className={styles.summaryLineLabel}>ii. HR Data Clerk (Records)</Text>
-                    <Text className={styles.summaryDottedValue} />
-                    <Text className={styles.summaryLineLabel}>Signature/ Date</Text>
-                    <Text className={styles.summaryDottedValue} />
-                  </div>
+                  <Text className={styles.summaryConfirmationStatement}>
+                    This document has been electronically signed by all parties
+                  </Text>
                 </div>
 
                 <div className={styles.summaryFooter}>

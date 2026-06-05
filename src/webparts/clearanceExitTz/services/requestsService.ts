@@ -31,6 +31,7 @@ export interface IRequest {
   Mobile_x0020_Number: string;
   Job_x0020_Title: string;
   Address: string;
+  POBOX: string;
   Country: string;
   Location: string;
   Gender: string;
@@ -150,6 +151,7 @@ export interface IRequestCreate {
   Mobile_x0020_Number: string;
   Job_x0020_Title: string;
   Address: string;
+  POBOX: string;
   Country: string;
   Location: string;
   Gender: string;
@@ -196,6 +198,7 @@ export interface IRequestUpdate {
   Mobile_x0020_Number?: string;
   Job_x0020_Title?: string;
   Address?: string;
+  POBOX?: string;
   Country?: string;
   Location?: string;
   Gender?: string;
@@ -306,6 +309,7 @@ const SELECT_FIELDS = [
   'Mobile_x0020_Number',
   'Job_x0020_Title',
   'Address',
+  'POBOX',
   'Country',
   'Location',
   'Gender',
@@ -415,6 +419,7 @@ const MY_REQUESTS_SELECT_FIELDS = [
   'Mobile_x0020_Number',
   'Job_x0020_Title',
   'Address',
+  'POBOX',
   'Country',
   'Location',
   'Gender',
@@ -462,6 +467,7 @@ const APPROVALS_REQUESTS_SELECT_FIELDS = [
   'Mobile_x0020_Number',
   'Job_x0020_Title',
   'Address',
+  'POBOX',
   'Country',
   'Location',
   'Gender',
@@ -614,6 +620,7 @@ export const createRequest = async (request: IRequestCreate): Promise<IRequest> 
       Mobile_x0020_Number: request.Mobile_x0020_Number,
       Job_x0020_Title: request.Job_x0020_Title,
       Address: request.Address,
+      POBOX: request.POBOX,
       Country: request.Country,
       Location: request.Location,
       Gender: request.Gender,
