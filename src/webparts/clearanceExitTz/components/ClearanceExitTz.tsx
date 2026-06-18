@@ -65,12 +65,10 @@ const ClearanceExitTzContent: React.FC<IClearanceExitTzProps> = props => {
         const isAdminOrHrAdvisor = Array.from(userManagerialRoleTitles).some(roleTitle =>
           EXEMPT_MANAGERIAL_ROLE_TITLES.has(roleTitle)
         );
-        const isApprover = userEntries.some((a: IApprover) => a.Role?.Title);
 
-        const allowed: NavItem[] = ['myRequests'];
-        if (isApprover || isAdminOrHrAdvisor) {
-          allowed.push('approvals');
-        }
+        // Approvals is visible to everyone; the page only shows requests assigned to the user
+        // (including line managers picked via people picker, who are not in the Approver List).
+        const allowed: NavItem[] = ['myRequests', 'approvals'];
         if (isAdminOrHrAdvisor) {
           allowed.push('hrAdvisors');
         }

@@ -25,10 +25,14 @@ import {
   EyeRegular,
   ChevronLeftRegular,
   ChevronRightRegular,
+  SearchRegular,
+  DismissCircleRegular,
 } from '@fluentui/react-icons';
 
 import * as React from 'react';
 
+import { Panel } from '../common';
+import { downloadRequestSummaryPdf, type ISectionSummaryField } from './RequestSummaryPdf';
 import {
   getApprovers,
   getApproverRolesByType,
@@ -37,11 +41,20 @@ import {
   getDepartments,
   getProfilePhotoUrl,
   getSP,
+  searchPeople,
   updateRequest,
+  REQUEST_SUMMARY_EXTRA_FIELDS,
+  REQUEST_SUMMARY_PDF_SECTIONS,
+  formatRequestSummaryValue,
 } from '../../services';
-import type { IApprover, IApproverRole, IRequest, ILocation, IDepartment } from '../../services';
-import { Panel } from '../common';
-import { downloadRequestSummaryPdf, type ISectionSummaryField } from './RequestSummaryPdf';
+import type {
+  IApprover,
+  IApproverRole,
+  IRequest,
+  ILocation,
+  IDepartment,
+  IPersonResult,
+} from '../../services';
 
 const useStyles = makeStyles({
   container: {
@@ -289,6 +302,166 @@ const useStyles = makeStyles({
     backgroundColor: tokens.colorNeutralBackground1,
     color: tokens.colorNeutralForeground1,
   },
+  personPickerWrapper: {
+    position: 'relative',
+    width: '100%',
+  },
+  personPickerInputWrapper: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    padding: '0 12px',
+    borderRadius: tokens.borderRadiusMedium,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    backgroundColor: tokens.colorNeutralBackground1,
+    ':focus-within': {
+      border: `2px solid ${tokens.colorBrandStroke1}`,
+      padding: '0 11px',
+    },
+  },
+  personPickerSearchIcon: {
+    color: tokens.colorNeutralForeground3,
+    fontSize: '18px',
+    flexShrink: 0,
+  },
+  personPickerInput: {
+    flex: 1,
+    padding: '8px 0',
+    fontSize: tokens.fontSizeBase300,
+    fontFamily: tokens.fontFamilyBase,
+    border: 'none',
+    backgroundColor: 'transparent',
+    color: tokens.colorNeutralForeground1,
+    outline: 'none',
+    boxSizing: 'border-box' as const,
+  },
+  personPickerResults: {
+    position: 'absolute',
+    top: '100%',
+    left: '0',
+    right: '0',
+    zIndex: 1000,
+    backgroundColor: tokens.colorNeutralBackground1,
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+    borderRadius: tokens.borderRadiusMedium,
+    boxShadow: tokens.shadow16,
+    maxHeight: '240px',
+    overflowY: 'auto' as const,
+    marginTop: '4px',
+  },
+  personPickerItem: {
+    display: 'flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalM,
+    padding: `${tokens.spacingVerticalS} ${tokens.spacingHorizontalM}`,
+    cursor: 'pointer',
+    borderBottom: `1px solid ${tokens.colorNeutralStroke2}`,
+    ':hover': {
+      backgroundColor: tokens.colorNeutralBackground1Hover,
+    },
+  },
+  personPickerAvatar: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    flexShrink: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  personPickerAvatarFallback: {
+    width: '36px',
+    height: '36px',
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  personPickerItemInfo: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+    minWidth: 0,
+    flex: 1,
+  },
+  personPickerItemName: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  personPickerItemEmail: {
+    fontSize: tokens.fontSizeBase200,
+    color: tokens.colorNeutralForeground3,
+    overflow: 'hidden',
+    textOverflow: 'ellipsis',
+    whiteSpace: 'nowrap' as const,
+  },
+  personPickerNoResults: {
+    padding: tokens.spacingVerticalM,
+    textAlign: 'center' as const,
+    color: tokens.colorNeutralForeground3,
+    fontSize: tokens.fontSizeBase200,
+  },
+  personPickerSelected: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: tokens.spacingHorizontalS,
+    padding: '4px 8px 4px 4px',
+    backgroundColor: tokens.colorNeutralBackground3,
+    borderRadius: '16px',
+    border: `1px solid ${tokens.colorNeutralStroke1}`,
+  },
+  personPickerSelectedAvatar: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '50%',
+    objectFit: 'cover' as const,
+    flexShrink: 0,
+    backgroundColor: tokens.colorNeutralBackground3,
+  },
+  personPickerSelectedAvatarFallback: {
+    width: '28px',
+    height: '28px',
+    borderRadius: '50%',
+    display: 'flex',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
+    backgroundColor: tokens.colorBrandBackground,
+    color: tokens.colorNeutralForegroundOnBrand,
+    fontSize: tokens.fontSizeBase200,
+    fontWeight: tokens.fontWeightSemibold,
+  },
+  personPickerSelectedInfo: {
+    display: 'flex',
+    flexDirection: 'column' as const,
+  },
+  personPickerSelectedName: {
+    fontSize: tokens.fontSizeBase300,
+    fontWeight: tokens.fontWeightSemibold,
+    color: tokens.colorNeutralForeground1,
+    lineHeight: '1.2',
+  },
+  personPickerSelectedEmail: {
+    fontSize: tokens.fontSizeBase100,
+    color: tokens.colorNeutralForeground3,
+    lineHeight: '1.2',
+  },
+  personPickerRemoveBtn: {
+    cursor: 'pointer',
+    color: tokens.colorNeutralForeground3,
+    fontSize: '16px',
+    flexShrink: 0,
+    ':hover': {
+      color: tokens.colorPaletteRedForeground1,
+    },
+  },
   summaryActionRow: {
     display: 'flex',
     justifyContent: 'flex-end',
@@ -486,7 +659,33 @@ interface IApproverSectionConfig {
   emailField?: keyof IRequest;
   statusField: keyof IRequest;
   commentsField: keyof IRequest;
+  /** Line managers are chosen via people picker, not the Approver List */
+  usesPeoplePicker?: boolean;
 }
+
+const getInitials = (name: string): string => {
+  const parts = name.trim().split(/\s+/);
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  return name.substring(0, 2).toUpperCase();
+};
+
+const SACCO_ROLE_ALIASES = new Set(['sacco approver', 'saccos approver', 'saaco approver']);
+
+const normalizeRoleText = (value: string | undefined): string =>
+  (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+const normalizePersonName = (value: string | undefined): string =>
+  (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+const rolesMatchForReroute = (
+  approverRoleTitle: string | undefined,
+  sectionRoleTitle: string
+): boolean => {
+  const approverRole = normalizeRoleText(approverRoleTitle);
+  const sectionRole = normalizeRoleText(sectionRoleTitle);
+  if (approverRole === sectionRole) return true;
+  return SACCO_ROLE_ALIASES.has(approverRole) && SACCO_ROLE_ALIASES.has(sectionRole);
+};
 
 const APPROVER_SECTIONS: IApproverSectionConfig[] = [
   {
@@ -496,6 +695,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
     emailField: 'Line_x0020_Manager_x0020_Email',
     statusField: 'Line_x0020_Manager_x0020_Status',
     commentsField: 'Line_x0020_Manager_x0020_Comment',
+    usesPeoplePicker: true,
   },
   {
     label: 'Fleet Approver',
@@ -507,7 +707,7 @@ const APPROVER_SECTIONS: IApproverSectionConfig[] = [
   },
   {
     label: 'Saccos Approver',
-    roleTitle: 'Sacco Approver',
+    roleTitle: 'Saccos Approver',
     approverField: 'Sacco_x0020_Approver',
     emailField: 'Sacco_x0020_Email',
     statusField: 'Sacco_x0020_Status',
@@ -571,7 +771,7 @@ const SECTION_EXTRA_FIELDS: Record<string, ISectionSummaryField[]> = {
       label: 'Company car/ Leased vehicle hand over/ Keys',
     },
   ],
-  'Sacco Approver': [{ field: 'Loan_x0020_Cleared', label: 'SACCOS loan/dues clearance' }],
+  'Saccos Approver': [{ field: 'Loan_x0020_Cleared', label: 'SACCOS loan/dues clearance' }],
   'Health & Safety Approver': [{ field: 'Uniform_x0020_PPE', label: 'Uniform/PPE/Others' }],
   'Finance Approver': [
     { field: 'Credit_x0020_Card', label: 'P/Credit card returned' },
@@ -603,7 +803,7 @@ const SUMMARY_SECTION_ORDER = [
   'Security Approver',
   'Finance Approver',
   'Fleet Approver',
-  'Sacco Approver',
+  'Saccos Approver',
   'Health & Safety Approver',
   'HR Approver',
 ];
@@ -614,7 +814,7 @@ const SUMMARY_SECTION_TITLES: Record<string, string> = {
   'Security Approver': 'SECURITY- (SECURITY MANAGER)',
   'Finance Approver': 'FINANCE',
   'Fleet Approver': 'Fleet Lead/ Demand Health and Safety Manager',
-  'Sacco Approver': 'SACCOS- (SACCOS LEADERSHIP)',
+  'Saccos Approver': 'SACCOS- (SACCOS LEADERSHIP)',
   'Health & Safety Approver': 'HEALTH & SAFETY ( HEALTH & SAFETY MANAGER)',
   'HR Approver': 'HUMAN RESOURCES',
 };
@@ -648,7 +848,7 @@ const SUMMARY_LABEL_OVERRIDES: Record<string, Record<string, string>> = {
     Fuel_x0020_Card_x0020_Returned: 'Fuel card',
     Company_x0020_Car_x0020_Keys: 'Company car/ Leased vehicle hand over/ Keys',
   },
-  'Sacco Approver': {
+  'Saccos Approver': {
     Loan_x0020_Cleared: 'SACCOS loan/dues clearance',
   },
   'Health & Safety Approver': {
@@ -721,6 +921,16 @@ export const HRAdvisorsPage: React.FC = () => {
   const [rerouteTarget, setRerouteTarget] = React.useState('');
   const [rerouteReason, setRerouteReason] = React.useState('');
   const [isSubmittingReroute, setIsSubmittingReroute] = React.useState(false);
+  const [reroutePersonSearchQuery, setReroutePersonSearchQuery] = React.useState('');
+  const [reroutePersonResults, setReroutePersonResults] = React.useState<IPersonResult[]>([]);
+  const [isSearchingReroutePerson, setIsSearchingReroutePerson] = React.useState(false);
+  const [showReroutePersonResults, setShowReroutePersonResults] = React.useState(false);
+  const [selectedReroutePerson, setSelectedReroutePerson] = React.useState<
+    IPersonResult | undefined
+  >(undefined);
+  const reroutePersonSearchTimeoutRef = React.useRef<ReturnType<typeof setTimeout> | undefined>(
+    undefined
+  );
 
   const fetchData = React.useCallback(async (): Promise<void> => {
     setIsLoading(true);
@@ -976,9 +1186,9 @@ export const HRAdvisorsPage: React.FC = () => {
     if (!selectedRequest) return;
     await downloadRequestSummaryPdf(
       selectedRequest,
-      APPROVER_SECTIONS,
-      SECTION_EXTRA_FIELDS,
-      formatValue
+      REQUEST_SUMMARY_PDF_SECTIONS,
+      REQUEST_SUMMARY_EXTRA_FIELDS,
+      formatRequestSummaryValue
     );
   };
 
@@ -998,12 +1208,84 @@ export const HRAdvisorsPage: React.FC = () => {
     setRerouteSection(section);
     setRerouteTarget('');
     setRerouteReason('');
+    setReroutePersonSearchQuery('');
+    setReroutePersonResults([]);
+    setShowReroutePersonResults(false);
+    setSelectedReroutePerson(undefined);
   };
 
   const handleCloseReroute = (): void => {
     setRerouteSection(undefined);
     setRerouteTarget('');
     setRerouteReason('');
+    setReroutePersonSearchQuery('');
+    setReroutePersonResults([]);
+    setShowReroutePersonResults(false);
+    setSelectedReroutePerson(undefined);
+  };
+
+  const getCurrentRerouteApproverEmail = (): string => {
+    if (!selectedRequest || !rerouteSection?.emailField) return '';
+    return ((selectedRequest[rerouteSection.emailField] as string) || '').trim().toLowerCase();
+  };
+
+  const getCurrentRerouteApproverName = (): string => {
+    if (!selectedRequest || !rerouteSection) return '';
+    return ((selectedRequest[rerouteSection.approverField] as string) || '').trim();
+  };
+
+  const isSameAsCurrentReroutePerson = (person: IPersonResult): boolean => {
+    const currentEmail = getCurrentRerouteApproverEmail();
+    const candidateEmail = person.email.trim().toLowerCase();
+    if (currentEmail && candidateEmail && currentEmail === candidateEmail) {
+      return true;
+    }
+    return (
+      normalizePersonName(person.name) === normalizePersonName(getCurrentRerouteApproverName())
+    );
+  };
+
+  const handleReroutePersonSearch = (query: string): void => {
+    setReroutePersonSearchQuery(query);
+    if (reroutePersonSearchTimeoutRef.current) {
+      clearTimeout(reroutePersonSearchTimeoutRef.current);
+    }
+    if (query.trim().length < 2) {
+      setReroutePersonResults([]);
+      setShowReroutePersonResults(false);
+      return;
+    }
+    setIsSearchingReroutePerson(true);
+    setShowReroutePersonResults(true);
+    reroutePersonSearchTimeoutRef.current = setTimeout(() => {
+      searchPeople(query)
+        .then(results => {
+          setReroutePersonResults(results.filter(person => !isSameAsCurrentReroutePerson(person)));
+          setIsSearchingReroutePerson(false);
+        })
+        .catch(() => {
+          setReroutePersonResults([]);
+          setIsSearchingReroutePerson(false);
+        });
+    }, 300);
+  };
+
+  const handleReroutePersonSelect = (person: IPersonResult): void => {
+    if (isSameAsCurrentReroutePerson(person)) {
+      alert('Please select a different line manager.');
+      return;
+    }
+    setSelectedReroutePerson(person);
+    setRerouteTarget(person.name);
+    setReroutePersonSearchQuery('');
+    setReroutePersonResults([]);
+    setShowReroutePersonResults(false);
+  };
+
+  const handleClearReroutePerson = (): void => {
+    setSelectedReroutePerson(undefined);
+    setRerouteTarget('');
+    setReroutePersonSearchQuery('');
   };
 
   const getRerouteCandidates = (): IApprover[] => {
@@ -1011,29 +1293,66 @@ export const HRAdvisorsPage: React.FC = () => {
     const currentApprover = (
       (selectedRequest[rerouteSection.approverField] as string) || ''
     ).trim();
+    const currentApproverEmail = rerouteSection.emailField
+      ? ((selectedRequest[rerouteSection.emailField] as string) || '').trim().toLowerCase()
+      : '';
+
     return allApprovers.filter(a => {
-      const roleMatch = normalize(a.Role?.Title) === normalize(rerouteSection.roleTitle);
-      const isDifferentApprover = normalize(a.Title) !== normalize(currentApprover);
-      return roleMatch && isDifferentApprover;
+      if (!rolesMatchForReroute(a.Role?.Title, rerouteSection.roleTitle)) {
+        return false;
+      }
+
+      const candidateEmail = (a.Email || '').trim().toLowerCase();
+      if (currentApproverEmail && candidateEmail && candidateEmail === currentApproverEmail) {
+        return false;
+      }
+
+      if (
+        currentApprover &&
+        normalizePersonName(a.Title) === normalizePersonName(currentApprover) &&
+        (!currentApproverEmail || !candidateEmail)
+      ) {
+        return false;
+      }
+
+      return true;
     });
   };
 
   const handleSubmitReroute = async (): Promise<void> => {
-    if (!selectedRequest || !rerouteSection || !rerouteTarget) return;
+    if (!selectedRequest || !rerouteSection) return;
+
+    const usesPeoplePicker = rerouteSection.usesPeoplePicker === true;
+    if (usesPeoplePicker) {
+      if (!selectedReroutePerson || !rerouteReason.trim()) return;
+      if (isSameAsCurrentReroutePerson(selectedReroutePerson)) {
+        alert('Please select a different line manager.');
+        return;
+      }
+    } else if (!rerouteTarget || !rerouteReason.trim()) {
+      return;
+    }
+
     setIsSubmittingReroute(true);
     try {
       const sp = getSP();
       const currentUser = await sp.web.currentUser.select('Id', 'Title')();
-      const selectedCandidate = getRerouteCandidates().find(
-        a => normalize(a.Title) === normalize(rerouteTarget)
-      );
-      const currentApprover = (
-        (selectedRequest[rerouteSection.approverField] as string) || ''
-      ).trim();
-      const reroutedToEmail = (selectedCandidate?.Email || '').trim();
-      const reroutedToName = (selectedCandidate?.Title || rerouteTarget || '').trim();
+      const selectedCandidate = usesPeoplePicker
+        ? selectedReroutePerson
+        : getRerouteCandidates().find(a => {
+            if (normalize(a.Title) === normalize(rerouteTarget)) return true;
+            return normalizePersonName(a.Title) === normalizePersonName(rerouteTarget);
+          });
+      const currentApprover = getCurrentRerouteApproverName();
+      const reroutedToEmail = usesPeoplePicker
+        ? (selectedReroutePerson?.email || '').trim()
+        : ((selectedCandidate as IApprover | undefined)?.Email || '').trim();
+      const reroutedToName = usesPeoplePicker
+        ? (selectedReroutePerson?.name || '').trim()
+        : ((selectedCandidate as IApprover | undefined)?.Title || rerouteTarget || '').trim();
+      const rerouteApproverName = reroutedToName;
       const payload: Record<string, unknown> = {
-        [rerouteSection.approverField]: rerouteTarget,
+        [rerouteSection.approverField]: rerouteApproverName,
         Rerouted: 'Yes',
         ReroutedById: currentUser.Id,
         ReroutedFrom: currentApprover,
@@ -1042,7 +1361,7 @@ export const HRAdvisorsPage: React.FC = () => {
         RerouteReason: rerouteReason.trim(),
       };
       if (rerouteSection.emailField) {
-        payload[String(rerouteSection.emailField)] = selectedCandidate?.Email || '';
+        payload[String(rerouteSection.emailField)] = reroutedToEmail;
       }
       await updateRequest(selectedRequest.Id, payload);
 
@@ -1052,7 +1371,7 @@ export const HRAdvisorsPage: React.FC = () => {
           r.Id === selectedRequest.Id
             ? {
                 ...r,
-                [rerouteSection.approverField]: rerouteTarget,
+                [rerouteSection.approverField]: rerouteApproverName,
                 Rerouted: 'Yes',
                 ReroutedBy: { Id: currentUser.Id, Title: currentUser.Title || '' },
                 ReroutedFrom: currentApprover,
@@ -1060,7 +1379,7 @@ export const HRAdvisorsPage: React.FC = () => {
                 ReroutedToName: reroutedToName,
                 RerouteReason: rerouteReason.trim(),
                 ...(rerouteSection.emailField
-                  ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
+                  ? { [rerouteSection.emailField]: reroutedToEmail }
                   : {}),
               }
             : r
@@ -1070,7 +1389,7 @@ export const HRAdvisorsPage: React.FC = () => {
         prev && prev.Id === selectedRequest.Id
           ? {
               ...prev,
-              [rerouteSection.approverField]: rerouteTarget,
+              [rerouteSection.approverField]: rerouteApproverName,
               Rerouted: 'Yes',
               ReroutedBy: { Id: currentUser.Id, Title: currentUser.Title || '' },
               ReroutedFrom: currentApprover,
@@ -1078,7 +1397,7 @@ export const HRAdvisorsPage: React.FC = () => {
               ReroutedToName: reroutedToName,
               RerouteReason: rerouteReason.trim(),
               ...(rerouteSection.emailField
-                ? { [rerouteSection.emailField]: selectedCandidate?.Email || '' }
+                ? { [rerouteSection.emailField]: reroutedToEmail }
                 : {}),
             }
           : prev
@@ -1091,6 +1410,105 @@ export const HRAdvisorsPage: React.FC = () => {
     } finally {
       setIsSubmittingReroute(false);
     }
+  };
+
+  const rerouteCandidates = rerouteSection ? getRerouteCandidates() : [];
+  const usesReroutePeoplePicker = rerouteSection?.usesPeoplePicker === true;
+  const canSubmitReroute = usesReroutePeoplePicker
+    ? Boolean(selectedReroutePerson) && Boolean(rerouteReason.trim())
+    : Boolean(rerouteTarget) && Boolean(rerouteReason.trim()) && rerouteCandidates.length > 0;
+  const showRerouteSubmit = usesReroutePeoplePicker || rerouteCandidates.length > 0;
+
+  const renderReroutePeoplePicker = (): React.ReactNode => {
+    if (selectedReroutePerson) {
+      return (
+        <div className={styles.personPickerSelected}>
+          {selectedReroutePerson.imageUrl ? (
+            <img
+              src={selectedReroutePerson.imageUrl}
+              alt={selectedReroutePerson.name}
+              className={styles.personPickerSelectedAvatar}
+            />
+          ) : (
+            <div className={styles.personPickerSelectedAvatarFallback}>
+              {getInitials(selectedReroutePerson.name)}
+            </div>
+          )}
+          <div className={styles.personPickerSelectedInfo}>
+            <span className={styles.personPickerSelectedName}>{selectedReroutePerson.name}</span>
+            <span className={styles.personPickerSelectedEmail}>{selectedReroutePerson.email}</span>
+          </div>
+          <DismissCircleRegular
+            className={styles.personPickerRemoveBtn}
+            onClick={handleClearReroutePerson}
+            role="button"
+            tabIndex={0}
+          />
+        </div>
+      );
+    }
+
+    return (
+      <div className={styles.personPickerWrapper}>
+        <div className={styles.personPickerInputWrapper}>
+          <SearchRegular className={styles.personPickerSearchIcon} />
+          <input
+            className={styles.personPickerInput}
+            type="text"
+            value={reroutePersonSearchQuery}
+            onChange={e => handleReroutePersonSearch(e.target.value)}
+            onFocus={() => {
+              if (reroutePersonResults.length > 0) setShowReroutePersonResults(true);
+            }}
+            onBlur={() => {
+              setTimeout(() => setShowReroutePersonResults(false), 200);
+            }}
+            placeholder="Search line manager by name or email..."
+          />
+          {isSearchingReroutePerson && <Spinner size="tiny" />}
+        </div>
+        {showReroutePersonResults && (
+          <div className={styles.personPickerResults}>
+            {reroutePersonResults.length === 0 ? (
+              <div className={styles.personPickerNoResults}>
+                {isSearchingReroutePerson
+                  ? 'Searching...'
+                  : reroutePersonSearchQuery.length >= 2
+                    ? 'No people found'
+                    : 'Type at least 2 characters to search'}
+              </div>
+            ) : (
+              reroutePersonResults.map((person, idx) => (
+                <div
+                  key={`${person.email}-${idx}`}
+                  className={styles.personPickerItem}
+                  onClick={() => handleReroutePersonSelect(person)}
+                  role="button"
+                  tabIndex={0}
+                  onKeyDown={e => e.key === 'Enter' && handleReroutePersonSelect(person)}
+                >
+                  {person.imageUrl ? (
+                    <img
+                      src={person.imageUrl}
+                      alt={person.name}
+                      className={styles.personPickerAvatar}
+                    />
+                  ) : (
+                    <div className={styles.personPickerAvatarFallback}>
+                      {getInitials(person.name)}
+                    </div>
+                  )}
+                  <div className={styles.personPickerItemInfo}>
+                    <span className={styles.personPickerItemName}>{person.name}</span>
+                    <span className={styles.personPickerItemEmail}>{person.email}</span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        )}
+      </div>
+    );
   };
 
   if (isLoading) {
@@ -1736,7 +2154,23 @@ export const HRAdvisorsPage: React.FC = () => {
       >
         {rerouteSection && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: tokens.spacingVerticalM }}>
-            {getRerouteCandidates().length === 0 ? (
+            {usesReroutePeoplePicker ? (
+              <>
+                <Text>
+                  Line managers are selected from the organization directory, not the Approver List.
+                </Text>
+                <Field label={rerouteSection.label} required>
+                  {renderReroutePeoplePicker()}
+                </Field>
+                <Field label="Reroute Reason" required>
+                  <Textarea
+                    value={rerouteReason}
+                    onChange={(_e, d) => setRerouteReason(d.value)}
+                    placeholder="Provide reason for rerouting..."
+                  />
+                </Field>
+              </>
+            ) : rerouteCandidates.length === 0 ? (
               <>
                 <Text>There are no other approvers to select in this category.</Text>
                 <Text>{rerouteSection.label}</Text>
@@ -1750,7 +2184,7 @@ export const HRAdvisorsPage: React.FC = () => {
                     onChange={e => setRerouteTarget(e.target.value)}
                   >
                     <option value="">Select another approver</option>
-                    {getRerouteCandidates().map(a => (
+                    {rerouteCandidates.map(a => (
                       <option key={a.Id} value={a.Title}>
                         {a.Title} ({a.Email})
                       </option>
@@ -1774,11 +2208,11 @@ export const HRAdvisorsPage: React.FC = () => {
                 gap: tokens.spacingHorizontalS,
               }}
             >
-              {getRerouteCandidates().length > 0 && (
+              {showRerouteSubmit && (
                 <Button
                   appearance="primary"
                   onClick={() => handleSubmitReroute().catch(() => undefined)}
-                  disabled={!rerouteTarget || !rerouteReason.trim() || isSubmittingReroute}
+                  disabled={!canSubmitReroute || isSubmittingReroute}
                 >
                   {isSubmittingReroute ? <Spinner size="tiny" /> : 'Submit'}
                 </Button>

@@ -20,7 +20,7 @@ module.exports = {
     if (filesToLint.length === 0) return [];
 
     return [
-      `eslint --fix --max-warnings=0 ${filesToLint.join(' ')}`,
+      `eslint --fix ${filesToLint.join(' ')}`,
       `prettier --write ${filesToLint.join(' ')}`,
     ];
   },

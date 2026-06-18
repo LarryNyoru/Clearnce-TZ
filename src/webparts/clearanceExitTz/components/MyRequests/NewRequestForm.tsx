@@ -373,6 +373,21 @@ export const defaultFormValues: IClearanceFormValues = {
   dbsApprover: '',
 };
 
+const getLocalTodayDateString = (): string => {
+  const today = new Date();
+  const offsetMs = today.getTimezoneOffset() * 60 * 1000;
+  return new Date(today.getTime() - offsetMs).toISOString().split('T')[0];
+};
+
+const isTodayOrFutureDate = (value: Date | undefined): boolean => {
+  if (!value) return false;
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  const selected = new Date(value);
+  selected.setHours(0, 0, 0, 0);
+  return selected >= today;
+};
+
 // Validation schema using Yup
 const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.object> =>
   Yup.object().shape({
@@ -399,7 +414,9 @@ const createValidationSchema = (isForSelf: boolean): ReturnType<typeof Yup.objec
     // Request Details
     dateOfExit: Yup.date()
       .required('Date of exit is required')
-      .min(new Date(), 'Date of exit must be in the future'),
+      .test('today-or-future', 'Date of exit must be today or a future date', value =>
+        isTodayOrFutureDate(value)
+      ),
     reasonOfExit: Yup.string().required('Reason for leaving is required'),
     otherReasonOfExit: Yup.string().test(
       'other-reason-required',
@@ -1389,6 +1406,7 @@ export const NewRequestForm: React.FC<INewRequestFormProps> = ({
               id="dateOfExit"
               name="dateOfExit"
               type="date"
+              min={isViewMode ? undefined : getLocalTodayDateString()}
               value={formik.values.dateOfExit}
               onChange={(_e, data) =>
                 formik.setFieldValue('dateOfExit', data.value).catch(() => undefined)

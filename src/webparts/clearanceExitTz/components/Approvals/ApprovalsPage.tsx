@@ -38,6 +38,8 @@ import {
   updateRequest,
   getApprovers,
   getApproverRolesByType,
+  generateRequestSummaryPdf,
+  uploadRequestSummaryPdf,
 } from '../../services';
 import type { IRequest, IApprover, IApproverRole } from '../../services';
 import { Panel } from '../common';
@@ -79,7 +81,7 @@ const APPROVAL_ROLES: IApprovalRoleConfig[] = [
   },
   {
     label: 'Saccos',
-    roleTitle: 'Sacco Approver',
+    roleTitle: 'Saccos Approver',
     approverField: 'Sacco_x0020_Approver',
     commentsField: 'Sacco_x0020_Comments',
     statusField: 'Sacco_x0020_Status',
@@ -131,7 +133,7 @@ const APPROVAL_ROLES: IApprovalRoleConfig[] = [
 const PRE_HR_ROLE_TITLES = new Set([
   'Line Manager',
   'Fleet Approver',
-  'Sacco Approver',
+  'Saccos Approver',
   'Health & Safety Approver',
   'Finance Approver',
   'Security Approver',
@@ -139,6 +141,15 @@ const PRE_HR_ROLE_TITLES = new Set([
 
 // Only these managerial roles should be exempt and see all tabs.
 const EXEMPT_MANAGERIAL_ROLE_TITLES = new Set(['Admin', 'HR Advisor', 'HR Advisors']);
+
+const normalizePersonName = (value: string | undefined): string =>
+  (value || '').trim().replace(/\s+/g, ' ').toLowerCase();
+
+const FEEDBACK_STEP_DELAY_MS = 1800;
+const FEEDBACK_FINAL_READ_DELAY_MS = 4500;
+const STANDARD_SUCCESS_DELAY_MS = 3000;
+
+const pause = (ms: number): Promise<void> => new Promise(resolve => setTimeout(resolve, ms));
 
 type ExtraFieldType = 'yesno' | 'text' | 'date';
 
@@ -169,7 +180,7 @@ const ROLE_EXTRA_FIELDS: Record<string, IRoleExtraFieldConfig[]> = {
       type: 'yesno',
     },
   ],
-  'Sacco Approver': [
+  'Saccos Approver': [
     { field: 'Loan_x0020_Cleared', label: 'SACCOS loan/dues clearance', type: 'yesno' },
   ],
   'Health & Safety Approver': [
@@ -493,6 +504,8 @@ export const ApprovalsPage: React.FC = () => {
   const [approvalComment, setApprovalComment] = React.useState('');
   const [isSubmittingAction, setIsSubmittingAction] = React.useState(false);
   const [actionSuccess, setActionSuccess] = React.useState('');
+  const [approvalFeedbackSteps, setApprovalFeedbackSteps] = React.useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = React.useState<Record<string, string>>({});
   // Role-specific extra fields (Line Manager + other approvers)
   const [roleExtraFieldValues, setRoleExtraFieldValues] = React.useState<Record<string, string>>(
     {}
@@ -578,12 +591,12 @@ export const ApprovalsPage: React.FC = () => {
 
       const assignedApproverEmail = role.emailField ? String(request[role.emailField] || '') : '';
       if (assignedApproverEmail.trim()) {
-        return assignedApproverEmail.toLowerCase() === currentUserEmail;
+        return assignedApproverEmail.trim().toLowerCase() === currentUserEmail;
       }
 
       // Fallback for legacy records that may not have role email populated yet.
       const assignedApproverName = String(request[role.approverField] || '');
-      return assignedApproverName.trim().toLowerCase() === currentUserName.toLowerCase();
+      return normalizePersonName(assignedApproverName) === normalizePersonName(currentUserName);
     },
     [currentUserEmail, currentUserName]
   );
@@ -753,6 +766,8 @@ export const ApprovalsPage: React.FC = () => {
     });
     setRoleExtraFieldValues(extraValues);
     setActionSuccess('');
+    setApprovalFeedbackSteps([]);
+    setFieldErrors({});
     setPanelOpen(true);
   };
 
@@ -762,10 +777,34 @@ export const ApprovalsPage: React.FC = () => {
     setApprovalComment('');
     setRoleExtraFieldValues({});
     setActionSuccess('');
+    setApprovalFeedbackSteps([]);
+    setFieldErrors({});
+  };
+
+  const validateApprovalForm = (): boolean => {
+    const errors: Record<string, string> = {};
+
+    if (!approvalComment.trim()) {
+      errors.comments = 'Comments are required';
+    }
+
+    activeRoleExtraFields.forEach(f => {
+      const value = (roleExtraFieldValues[String(f.field)] || '').trim();
+      if (!value) {
+        errors[String(f.field)] = `${f.label} is required`;
+      }
+    });
+
+    setFieldErrors(errors);
+    return Object.keys(errors).length === 0;
   };
 
   const handleApprovalAction = async (action: 'Approved' | 'Rejected'): Promise<void> => {
     if (!selectedRequest || !activeRole) return;
+
+    if (!validateApprovalForm()) {
+      return;
+    }
 
     setIsSubmittingAction(true);
     try {
@@ -808,15 +847,49 @@ export const ApprovalsPage: React.FC = () => {
 
       await updateRequest(selectedRequest.Id, updatePayload);
 
-      setActionSuccess(`Request ${action.toLowerCase()} successfully.`);
+      const updatedRequest: IRequest = {
+        ...selectedRequest,
+        ...(updatePayload as Partial<IRequest>),
+      };
 
-      // Refresh data
+      const isDbsFinalApproval =
+        action === 'Approved' &&
+        activeRole.roleTitle === 'DBS Approver' &&
+        updatePayload.Status === 'Approved';
+
+      if (isDbsFinalApproval) {
+        setApprovalFeedbackSteps(['Request approved successfully.']);
+        await pause(FEEDBACK_STEP_DELAY_MS);
+
+        setApprovalFeedbackSteps(prev => [...prev, 'Generating PDF summary...']);
+        await pause(FEEDBACK_STEP_DELAY_MS);
+
+        try {
+          const pdfBlob = await generateRequestSummaryPdf(updatedRequest);
+          setApprovalFeedbackSteps(prev => [...prev, 'PDF generated successfully.']);
+          await pause(FEEDBACK_STEP_DELAY_MS);
+
+          setApprovalFeedbackSteps(prev => [...prev, 'Uploading PDF to document library...']);
+          await pause(FEEDBACK_STEP_DELAY_MS);
+
+          await uploadRequestSummaryPdf(updatedRequest, pdfBlob);
+          setApprovalFeedbackSteps(prev => [...prev, 'PDF uploaded successfully.']);
+        } catch (pdfErr) {
+          console.error('Error generating or uploading request summary PDF:', pdfErr);
+          setApprovalFeedbackSteps(prev => [
+            ...prev,
+            'PDF upload failed. Please contact HR to complete the summary upload.',
+          ]);
+        }
+
+        await pause(FEEDBACK_FINAL_READ_DELAY_MS);
+      } else {
+        setActionSuccess(`Request ${action.toLowerCase()} successfully.`);
+        await pause(STANDARD_SUCCESS_DELAY_MS);
+      }
+
       await loadData();
-
-      // Close panel after a short delay
-      setTimeout(() => {
-        handleClosePanel();
-      }, 1500);
+      handleClosePanel();
     } catch (err) {
       console.error(`Error ${action.toLowerCase()} request:`, err);
       alert(`Failed to ${action.toLowerCase()} request. Please try again.`);
@@ -969,16 +1042,30 @@ export const ApprovalsPage: React.FC = () => {
           {activeRoleExtraFields.length > 0 && (
             <div className={styles.lineManagerFieldGrid}>
               {activeRoleExtraFields.map(field => (
-                <Field key={String(field.field)} label={field.label}>
+                <Field
+                  key={String(field.field)}
+                  label={field.label}
+                  required
+                  validationMessage={fieldErrors[String(field.field)]}
+                  validationState={fieldErrors[String(field.field)] ? 'error' : 'none'}
+                >
                   {field.type === 'yesno' ? (
                     <select
                       value={roleExtraFieldValues[String(field.field)] || ''}
-                      onChange={e =>
+                      onChange={e => {
+                        const fieldKey = String(field.field);
                         setRoleExtraFieldValues(prev => ({
                           ...prev,
-                          [String(field.field)]: e.target.value,
-                        }))
-                      }
+                          [fieldKey]: e.target.value,
+                        }));
+                        if (fieldErrors[fieldKey]) {
+                          setFieldErrors(prev => {
+                            const next = { ...prev };
+                            delete next[fieldKey];
+                            return next;
+                          });
+                        }
+                      }}
                       disabled={!isPending}
                       className={styles.lineManagerSelect}
                     >
@@ -990,12 +1077,20 @@ export const ApprovalsPage: React.FC = () => {
                     <input
                       type={field.type === 'date' ? 'date' : 'text'}
                       value={roleExtraFieldValues[String(field.field)] || ''}
-                      onChange={e =>
+                      onChange={e => {
+                        const fieldKey = String(field.field);
                         setRoleExtraFieldValues(prev => ({
                           ...prev,
-                          [String(field.field)]: e.target.value,
-                        }))
-                      }
+                          [fieldKey]: e.target.value,
+                        }));
+                        if (fieldErrors[fieldKey]) {
+                          setFieldErrors(prev => {
+                            const next = { ...prev };
+                            delete next[fieldKey];
+                            return next;
+                          });
+                        }
+                      }}
                       disabled={!isPending}
                       className={styles.lineManagerSelect}
                     />
@@ -1008,23 +1103,50 @@ export const ApprovalsPage: React.FC = () => {
           {/* If pending, show comment box and action buttons */}
           {isPending && (
             <>
-              {actionSuccess ? (
-                <div style={{ padding: tokens.spacingVerticalM, textAlign: 'center' }}>
-                  <Text
-                    size={400}
-                    weight="semibold"
-                    style={{ color: tokens.colorPaletteGreenForeground1 }}
-                  >
-                    {actionSuccess}
-                  </Text>
+              {approvalFeedbackSteps.length > 0 || actionSuccess ? (
+                <div
+                  style={{
+                    padding: tokens.spacingVerticalM,
+                    textAlign: 'center',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: tokens.spacingVerticalXS,
+                  }}
+                >
+                  {(approvalFeedbackSteps.length > 0 ? approvalFeedbackSteps : [actionSuccess]).map(
+                    (message, index) => (
+                      <Text
+                        key={`${message}-${index}`}
+                        size={400}
+                        weight="semibold"
+                        style={{ color: tokens.colorPaletteGreenForeground1 }}
+                      >
+                        {message}
+                      </Text>
+                    )
+                  )}
                 </div>
               ) : (
                 <>
-                  <Field label="Comments">
+                  <Field
+                    label="Comments"
+                    required
+                    validationMessage={fieldErrors.comments}
+                    validationState={fieldErrors.comments ? 'error' : 'none'}
+                  >
                     <Textarea
                       value={approvalComment}
-                      onChange={(_e, data) => setApprovalComment(data.value)}
-                      placeholder="Enter your comments (optional)..."
+                      onChange={(_e, data) => {
+                        setApprovalComment(data.value);
+                        if (fieldErrors.comments) {
+                          setFieldErrors(prev => {
+                            const next = { ...prev };
+                            delete next.comments;
+                            return next;
+                          });
+                        }
+                      }}
+                      placeholder="Enter your comments..."
                       rows={3}
                       resize="vertical"
                     />

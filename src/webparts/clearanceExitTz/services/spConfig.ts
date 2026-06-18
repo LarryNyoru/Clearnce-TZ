@@ -6,6 +6,8 @@ import '@pnp/sp/lists';
 import '@pnp/sp/items';
 import '@pnp/sp/profiles';
 import '@pnp/sp/site-users';
+import '@pnp/sp/files';
+import '@pnp/sp/folders';
 
 // Single instance of SPFI
 let _sp: SPFI | undefined = undefined;

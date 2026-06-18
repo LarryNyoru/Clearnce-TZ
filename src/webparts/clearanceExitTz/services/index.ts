@@ -73,3 +73,16 @@ export type { IRequest, IRequestCreate, IRequestUpdate } from './requestsService
 // People Service
 export { searchPeople, getProfilePhotoUrl } from './peopleService';
 export type { IPersonResult } from './peopleService';
+
+// Request Summary Service
+export {
+  generateRequestSummaryPdf,
+  uploadRequestSummaryPdf,
+  generateAndUploadRequestSummaryPdf,
+} from './requestSummaryService';
+export {
+  REQUEST_SUMMARY_LIBRARY_NAME,
+  REQUEST_SUMMARY_PDF_SECTIONS,
+  REQUEST_SUMMARY_EXTRA_FIELDS,
+  formatRequestSummaryValue,
+} from './requestSummaryShared';

@@ -250,7 +250,7 @@ const sectionTitleByRole: Record<string, string> = {
   'Security Approver': 'SECURITY- (SECURITY MANAGER)',
   'Finance Approver': 'FINANCE',
   'Fleet Approver': 'Fleet Lead/ Demand Health and Safety Manager',
-  'Sacco Approver': 'SACCOS- (SACCOS LEADERSHIP)',
+  'Saccos Approver': 'SACCOS- (SACCOS LEADERSHIP)',
   'Health & Safety Approver': 'HEALTH & SAFETY ( HEALTH & SAFETY MANAGER)',
   'HR Approver': 'HUMAN RESOURCES',
 };
@@ -261,7 +261,7 @@ const sectionOrder = [
   'Security Approver',
   'Finance Approver',
   'Fleet Approver',
-  'Sacco Approver',
+  'Saccos Approver',
   'Health & Safety Approver',
   'HR Approver',
 ];
@@ -295,7 +295,7 @@ const labelOverrides: Record<string, Record<string, string>> = {
     Fuel_x0020_Card_x0020_Returned: 'Fuel card',
     Company_x0020_Car_x0020_Keys: 'Company car/ Leased vehicle hand over/ Keys',
   },
-  'Sacco Approver': {
+  'Saccos Approver': {
     Loan_x0020_Cleared: 'SACCOS loan/dues clearance',
   },
   'Health & Safety Approver': {
@@ -550,12 +550,12 @@ export const RequestSummaryPdfDocument: React.FC<IRequestSummaryPdfDocumentProps
   </Document>
 );
 
-export const downloadRequestSummaryPdf = async (
+export const generateRequestSummaryPdfBlob = async (
   request: IRequest,
   sections: IApproverPdfSection[],
   sectionExtraFields: Record<string, ISectionSummaryField[]>,
   formatValue: (field: keyof IRequest, value: unknown) => string
-): Promise<void> => {
+): Promise<Blob> => {
   const report = (
     <RequestSummaryPdfDocument
       request={request}
@@ -565,7 +565,21 @@ export const downloadRequestSummaryPdf = async (
     />
   );
 
-  const blob = await pdf(report).toBlob();
+  return pdf(report).toBlob();
+};
+
+export const downloadRequestSummaryPdf = async (
+  request: IRequest,
+  sections: IApproverPdfSection[],
+  sectionExtraFields: Record<string, ISectionSummaryField[]>,
+  formatValue: (field: keyof IRequest, value: unknown) => string
+): Promise<void> => {
+  const blob = await generateRequestSummaryPdfBlob(
+    request,
+    sections,
+    sectionExtraFields,
+    formatValue
+  );
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
   anchor.href = url;
